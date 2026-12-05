@@ -8,8 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Rewild">
 <meta name="theme-color" content="#c6d9cf">
-<script>/* Home Screen app: iOS sizes the page as if the status bar still took space, leaving a gap at the bottom. Use the full screen height instead. */
-if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){const r=document.documentElement;r.classList.add('standalone');r.style.setProperty('--fullH',Math.max(screen.height,innerHeight)+'px')}</script>
+<script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone')</script>
 <title>Rewild Prototype v17</title>
 <script>
 /* Shows JavaScript errors on screen: there is no console on an iPhone Home Screen app. Tap to dismiss. */
@@ -43,7 +42,6 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 
 <style>
 html.standalone,html.standalone body{background:var(--bgc,#c6d9cf)}
-html.standalone #app{bottom:auto;height:var(--fullH,100vh)}
 #app{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100vw,calc(100vh*.6));overflow:hidden;background:var(--bgc)}
 #app>canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none}
 #top{position:absolute;left:0;right:0;top:0;padding:max(14px,env(safe-area-inset-top)) 14px 0;display:flex;align-items:center;gap:8px}
@@ -313,6 +311,8 @@ function H0(x,z){
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 app.prepend(renderer.domElement);
+/* LOOK: placeholder art settings, kept apart from gameplay. Fog starts and ends at these multiples of the camera distance. */
+const LOOK={fogNear:1.3,fogFar:2.6};
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xffffff,20,50);
 const cam=new THREE.PerspectiveCamera(34,1,.5,220);
 const hemi=new THREE.HemisphereLight(0xffffff,0x8a7a6a,.6);scene.add(hemi);
@@ -882,7 +882,7 @@ function chorus(rdt,s,nf){
 /* camera and input */
 const TILT={mid:52},HOME={x:0,z:3},tgt=new THREE.Vector3(HOME.x,0,HOME.z),tgtT=tgt.clone();let zoom=1,zoomT=1;
 const tiltRad=()=>(TILT.mid-12*sm((1-zoom)/.5))*Math.PI/180;
-function placeCam(){const t=tiltRad(),d=40*zoom;cam.position.set(tgt.x,d*Math.sin(t),tgt.z+d*Math.cos(t));cam.lookAt(tgt.x,0,tgt.z);scene.fog.near=d*.95;scene.fog.far=d*1.8;sun.target.position.copy(tgt)}
+function placeCam(){const t=tiltRad(),d=40*zoom;cam.position.set(tgt.x,d*Math.sin(t),tgt.z+d*Math.cos(t));cam.lookAt(tgt.x,0,tgt.z);scene.fog.near=d*LOOK.fogNear;scene.fog.far=d*LOOK.fogFar;sun.target.position.copy(tgt)}
 function resize(){const w=app.clientWidth,h=app.clientHeight;renderer.setSize(w,h,false);app.style.setProperty('--appH',h+'px');cam.aspect=w/h;cam.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(app);
 const ptrs=new Map();let gesture=null;const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),cvs=renderer.domElement;
@@ -927,6 +927,10 @@ $('#groups').innerHTML=groups.map(([k,l,o])=>`<div class="grp"><span>${l}</span>
   `<div class="grp"><span>Mode</span><div class="seg"><button data-preset="normal">Normal</button><button data-preset="sandbox">Sandbox</button></div></div>`+
   RULES.map(([k,l,o])=>`<div class="grp"><span>${l}</span><div class="seg">${o.map(([v,n])=>`<button data-rule="${k}" data-v="${v}">${n}</button>`).join('')}</div></div>`).join('');
 $('#verTxt').textContent=VTAG+' · '+VERSION_NOTE;
+{const p=document.createElement('p');p.id='sizeTxt';p.style.cssText='font-size:12px;-webkit-user-select:text;user-select:text';$('#sheetIn h2').after(p);
+ const probe=document.createElement('div');probe.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';document.body.append(probe);
+ const show=()=>{const cs=getComputedStyle(probe),v=window.visualViewport;p.textContent=`Screen ${screen.width}×${screen.height} · window ${innerWidth}×${innerHeight} · page ${document.documentElement.clientHeight} · visible ${v?Math.round(v.height):'?'} · app ${app.clientHeight} · safe top ${parseInt(cs.paddingTop)} bottom ${parseInt(cs.paddingBottom)} · ${document.documentElement.classList.contains('standalone')?'Home Screen':'browser'}`};
+ show();addEventListener('resize',show);$('#menuBtn').addEventListener('click',show)}
 {const dir=/\/versions\//.test(location.pathname)?'':'versions/';let h='';for(let v=VERSION-1;v>=1;v--){const t='v'+String(v).padStart(2,'0');h+=`<a href="${dir}rewild-${t}.html">Open ${t}</a>`}$('#sheetIn .act').insertAdjacentHTML('beforeend',h)}
 const STAGE=['Not yet seen','Signs found','Visiting','Living here'];
 let jSel=null;
