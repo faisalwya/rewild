@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Rewild Prototype v14</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rewild">
+<meta name="theme-color" content="#c6d9cf">
+<script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){document.querySelector('meta[name=viewport]').content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';document.documentElement.classList.add('standalone')}</script>
+<title>Rewild Prototype v15</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -30,6 +36,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 <div id="app">
 
 <style>
+html.standalone,html.standalone body{background:var(--bgc,#c6d9cf)}
 #app{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100vw,calc(100vh*.6));overflow:hidden;background:var(--bgc)}
 #app>canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none}
 .fade{position:absolute;left:0;right:0;pointer-events:none}
@@ -105,7 +112,6 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 </style>
 <div id="toast" class="card" role="status" aria-live="polite"></div>
 <button id="goal" class="card" hidden><span id="goalTxt"></span><small id="goalSub"></small><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button><div id="coach" class="card off"></div>
-<button class="card rbtn" id="homeBtn" aria-label="Back to the habitat"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 16 0"/><path d="M2 12h20"/><path d="M12 4V2"/></svg></button>
 <div id="tools" class="card" role="toolbar" aria-label="Tools">
   <button data-tool="plant" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12c0-4-3-6-7-6 0 4 3 6 7 6Z"/><path d="M12 14c0-4 3-7 7-7 0 4-3 7-7 7Z"/></svg><span>Plant</span></button>
   <button data-tool="dig" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M14 4l6 6"/><path d="M17 7 9 15"/><path d="M9 15l-4 4a2 2 0 0 0 0-3l-1-1 3-3 2 3Z" fill="currentColor"/></svg><span>Shovel</span></button>
@@ -169,10 +175,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 </style>
 <div id="journal" class="card" role="dialog" aria-label="Field journal"><div id="jIn"><h2>Field journal</h2><p class="jsum" id="jsum"></p><div class="heads" id="jheads"></div><div class="grid" id="jgrid"></div><div class="detail" id="jlist"></div></div></div>
 <div id="sheet" class="card" role="dialog" aria-label="Prototype lab"><div id="sheetIn">
-  <h2>Prototype lab <small>v14 · closer camera</small></h2>
+  <h2>Prototype lab <small>v15 · smoother touch</small></h2>
   <p>The river is polluted. Seal the sludge seeps with stones, clear the water, and let reeds filter it. Reshape the land with the shovel: dig channels to bring water to dry ground, raise banks. Every action uses energy, which returns at dawn with a few seeds. Wildlife comes in tiers, Easy to Rare.</p>
   <div id="groups"></div>
-  <div class="act"><button id="soundBtn" aria-pressed="true">Sound on</button><button id="demoBtn">Test boost</button><button id="resetBtn">Reset valley</button><button id="coachBtn">Show tips again</button><a href="versions/rewild-v13.html">Open v13</a><a href="versions/rewild-v12.html">Open v12</a><a href="versions/rewild-v11.html">Open v11</a><a href="versions/rewild-v10.html">Open v10</a><a href="versions/rewild-v09.html">Open v09</a><a href="versions/rewild-v08.html">Open v08</a><a href="versions/rewild-v07.html">Open v07</a><a href="versions/rewild-v06.html">Open v06</a><a href="versions/rewild-v05.html">Open v05</a><a href="versions/rewild-v04.html">Open v04</a><a href="versions/rewild-v03.html">Open v03</a><a href="versions/rewild-v02.html">Open v02</a><a href="versions/rewild-v01.html">Open v01</a></div>
+  <div class="act"><button id="soundBtn" aria-pressed="true">Sound on</button><button id="demoBtn">Test boost</button><button id="resetBtn">Reset valley</button><button id="coachBtn">Show tips again</button><a href="versions/rewild-v14.html">Open v14</a><a href="versions/rewild-v13.html">Open v13</a><a href="versions/rewild-v12.html">Open v12</a><a href="versions/rewild-v11.html">Open v11</a><a href="versions/rewild-v10.html">Open v10</a><a href="versions/rewild-v09.html">Open v09</a><a href="versions/rewild-v08.html">Open v08</a><a href="versions/rewild-v07.html">Open v07</a><a href="versions/rewild-v06.html">Open v06</a><a href="versions/rewild-v05.html">Open v05</a><a href="versions/rewild-v04.html">Open v04</a><a href="versions/rewild-v03.html">Open v03</a><a href="versions/rewild-v02.html">Open v02</a><a href="versions/rewild-v01.html">Open v01</a></div>
 </div></div>
 </div>
 
@@ -181,7 +187,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 {
 const $=s=>document.querySelector(s),app=$('#app'),TAU=Math.PI*2;
 let set={season:'spring',time:'auto',seed:'reed',sound:true,tool:'plant',dig:'dig',rules:{energy:'on',seeds:'on',stones:'on',settle:'normal'}};
-try{Object.assign(set,JSON.parse(localStorage.getItem('rewild-v14')||'{}'))}catch(e){}
+try{Object.assign(set,JSON.parse(localStorage.getItem('rewild-v15')||'{}'))}catch(e){}
 Object.assign(set,{tex:'smooth',shade:'bands',tilt:'mid'});set.rules=Object.assign({energy:'on',seeds:'on',stones:'on',settle:'normal'},set.rules||{});
 const R_=k=>set.rules[k]==='on';
 const BASE_COL={trunk:'#8a6a4a',stump:'#dcbf92',rock:'#9b958b',dead:'#8c8076',berry:'#d6455a',water:'#6cb9d2',glow:'#ffdc8f',firefly:'#eaff8f',rabbit:'#b9a089',rabbitB:'#efe6da',deer:'#a9744b',deerB:'#e8d6bf',fox:'#e07a3a',foxB:'#fbf1e4',dark:'#3a2a26',duck:'#b9a487',duckH:'#3f7a5a',beak:'#f0a03a',beaver:'#7a5236',beaverT:'#4a3426',frog:'#6fae4a',bird:'#c96a4a',birdB:'#f0d9b5',bee:'#f2c230',beeD:'#3a2a20',reed:'#7aa850',cat:'#8a5a3a',mud:'#7a6048',feather:'#c9573a'};
@@ -574,7 +580,7 @@ function sculpt(x,z,amt,r){const W=NX+1,ci=Math.round((x+FW/2)/FW*NX),cj=Math.ro
   for(let j=cj-rc;j<=cj+rc;j++)for(let i=ci-rc;i<=ci+rc;i++){if(i<0||j<0||i>NX||j>NZ)continue;const k=j*W+i,d=Math.hypot(VX[k]-x,VZ[k]-z);if(d>r||!IN[k])continue;const f=sm(1-d/r);
     const nv=Math.max(-.7,Math.min(1.5,VH[k]+amt*f));EDIT[k]+=nv-VH[k];VH[k]=nv;gp.setY(k,nv);if(amt<0){L[k]=Math.min(L[k],.1+L[k]*.5);TG[k]=Math.min(TG[k],.15+TG[k]*.5)}if(nv<.04)Q[k]=Q[k]||localQ(VX[k],VZ[k],2.4)*.9}
   gp.needsUpdate=true;terrDirty=1;dirtyBox=dirtyBox?[Math.min(dirtyBox[0],x-r),Math.max(dirtyBox[1],x+r),Math.min(dirtyBox[2],z-r),Math.max(dirtyBox[3],z+r)]:[x-r,x+r,z-r,z+r]}
-function settleTerrain(){if(!terrDirty)return;terrDirty=0;gGeo.computeVertexNormals();gGeo.computeBoundingSphere();gGeo.computeBoundingBox();const [x0,x1,z0,z1]=dirtyBox;dirtyBox=null;
+function settleTerrain(){if(!terrDirty)return;terrDirty=0;coverDirty=1;gGeo.computeVertexNormals();gGeo.computeBoundingSphere();gGeo.computeBoundingBox();const [x0,x1,z0,z1]=dirtyBox;dirtyBox=null;
   for(const it of items)if(it.x>x0-1&&it.x<x1+1&&it.z>z0-1&&it.z<z1+1&&it.obj){const h=H(it.x,it.z);it.obj.position.y=h-.02;if(h<-.05&&!['reed','riffle','seal','dam'].includes(it.kind)&&isPlant(it.kind)){}}
   for(const t of TU.concat(FL))if(t.x>x0-1&&t.x<x1+1&&t.z>z0-1&&t.z<z1+1)t.h=H(t.x,t.z);
   indexWater();updBankCap()}
@@ -628,7 +634,7 @@ function nextGoal(){
 function updGoal(){const g=nextGoal(),el=$('#goal');if(!g){el.hidden=true;goalNow=null;return}
   if(!goalNow||goalNow.t.split('(')[0]!==g.t.split('(')[0]){el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse')}
   goalNow=g;el.hidden=false;$('#goalTxt').textContent=g.t;$('#goalSub').textContent=g.sub}
-$('#goal').addEventListener('click',()=>{if(!goalNow)return;closeAll();tgt.set(Math.max(-PW/2+3,Math.min(PW/2-3,goalNow.x)),0,Math.max(-PD/2+3,Math.min(PD/2-1,goalNow.z+2.5)));zoom=Math.min(zoom,1);
+$('#goal').addEventListener('click',()=>{if(!goalNow)return;closeAll();tgtT.set(Math.max(-PW/2+3,Math.min(PW/2-3,goalNow.x)),0,Math.max(-PD/2+3,Math.min(PD/2-1,goalNow.z+2.5)));zoomT=Math.min(zoomT,1);
   if(goalNow.t.startsWith('Seal')&&set.tool!=='stone'){set.tool='stone';updCtx()}else if(goalNow.t.startsWith('Clean')&&set.tool!=='clean'){set.tool='clean';updCtx()}});
 /* species, clues and gifts */
 const pick=(arr,x,z,range,tries=40)=>{for(let k=0;k<tries&&arr.length;k++){const i=arr[Math.floor(Math.random()*arr.length)];if(range==null||Math.hypot(VX[i]-x,VZ[i]-z)<range)return i}return null};
@@ -752,7 +758,7 @@ function buildDam(){
   const zc=Math.max(-PD/2+6,Math.min(PD/2-7,ref.z)),xc=streamX(zc),zd=zc+2.9,xd=streamX(zd);
   DAM={x:xc,z:zc,r:8,depth:0,target:1.3};
   const it={kind:'dam',x:xd,z:zd,s:1,rot:Math.atan2(streamX(zd+.5)-streamX(zd-.5),1),seed:5,g:0};items.push(it);makeProp(it);
-  tgt.set(Math.max(-PW/2+3,Math.min(PW/2-3,xc)),0,Math.max(-PD/2+3,Math.min(PD/2-1,zc+2)));
+  tgtT.set(Math.max(-PW/2+3,Math.min(PW/2-3,xc)),0,Math.max(-PD/2+3,Math.min(PD/2-1,zc+2)));
 }
 function stepDam(dt){
   if(!DAM||DAM.depth>=DAM.target)return;DAM.depth=Math.min(DAM.target,DAM.depth+dt*.25);
@@ -833,7 +839,7 @@ function chorus(rdt,s,nf){
 }
 
 /* camera and input */
-const TILT={mid:52},HOME={x:0,z:3},tgt=new THREE.Vector3(HOME.x,0,HOME.z);let zoom=1;
+const TILT={mid:52},HOME={x:0,z:3},tgt=new THREE.Vector3(HOME.x,0,HOME.z),tgtT=tgt.clone();let zoom=1,zoomT=1;
 const tiltRad=()=>(TILT.mid-12*sm((1-zoom)/.5))*Math.PI/180;
 function placeCam(){const t=tiltRad(),d=40*zoom;cam.position.set(tgt.x,d*Math.sin(t),tgt.z+d*Math.cos(t));cam.lookAt(tgt.x,0,tgt.z);scene.fog.near=d*.95;scene.fog.far=d*1.8;sun.target.position.copy(tgt)}
 function resize(){const w=app.clientWidth,h=app.clientHeight;renderer.setSize(w,h,false);app.style.setProperty('--appH',h+'px');cam.aspect=w/h;cam.updateProjectionMatrix()}
@@ -841,18 +847,19 @@ new ResizeObserver(resize).observe(app);
 const ptrs=new Map();let gesture=null;const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),cvs=renderer.domElement;
 const isBrush=()=>set.tool==='dig'||set.tool==='clean';
 function groundAt(cx,cy){const r=cvs.getBoundingClientRect();ndc.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);return ray.intersectObject(ground)[0]}
-function panBy(dx,dy){const t=tiltRad(),k=2*40*zoom*Math.tan(17*Math.PI/180)/app.clientHeight;tgt.x=Math.max(-PW/2+3,Math.min(PW/2-3,tgt.x-dx*k));tgt.z=Math.max(-PD/2+3,Math.min(PD/2-1,tgt.z-dy*k/Math.sin(t)))}
+function panBy(dx,dy){const t=tiltRad(),k=2*40*zoom*Math.tan(17*Math.PI/180)/app.clientHeight;tgtT.x=Math.max(-PW/2+3,Math.min(PW/2-3,tgtT.x-dx*k));tgtT.z=Math.max(-PD/2+3,Math.min(PD/2-1,tgtT.z-dy*k/Math.sin(t)))}
 cvs.addEventListener('contextmenu',e=>e.preventDefault());
 cvs.addEventListener('pointerdown',e=>{audioInit();cvs.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===1){gesture={moved:0,multi:false,closed:closeAll(),pan:e.button===2||e.shiftKey,painting:false};
-    if(isBrush()&&!gesture.pan&&!gesture.closed){gesture.painting=true;lastBrush=null;const h=groundAt(e.clientX,e.clientY);if(h)brush(h.point.x,h.point.z,true)}}
-  else if(gesture){gesture.multi=true;gesture.painting=false;hideCursor()}
+    if(isBrush()&&!gesture.pan&&!gesture.closed)gesture.pending={x:e.clientX,y:e.clientY}}
+  else if(gesture){gesture.multi=true;gesture.pending=null;if(gesture.painting)settleTerrain();gesture.painting=false;hideCursor()}
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];gesture.pd=Math.hypot(a.x-b.x,a.y-b.y);gesture.mx=(a.x+b.x)/2;gesture.my=(a.y+b.y)/2}});
 cvs.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p||!gesture)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
   if(ptrs.size===1&&!gesture.multi){gesture.moved+=Math.abs(dx)+Math.abs(dy);
+    if(gesture.pending&&!gesture.painting&&gesture.moved>7){gesture.painting=true;lastBrush=null;const h0=groundAt(gesture.pending.x,gesture.pending.y);if(h0)brush(h0.point.x,h0.point.z,true)}
     if(gesture.painting){const h=groundAt(e.clientX,e.clientY);if(h)brush(h.point.x,h.point.z,false)}
     else if(gesture.moved>8)panBy(dx,dy)}
-  else if(ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;if(gesture.pd)zoom=Math.max(.5,Math.min(1.4,zoom*gesture.pd/d));gesture.pd=d;if(gesture.mx!=null)panBy(mx-gesture.mx,my-gesture.my);gesture.mx=mx;gesture.my=my}});
+  else if(ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;if(gesture.pd)zoomT=Math.max(.5,Math.min(1.4,zoomT*gesture.pd/d));gesture.pd=d;if(gesture.mx!=null)panBy(mx-gesture.mx,my-gesture.my);gesture.mx=mx;gesture.my=my}});
 const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
   if(gesture&&!gesture.multi&&!gesture.closed&&!gesture.painting&&gesture.moved<=8&&ptrs.size===0&&e.type==='pointerup'){const r=cvs.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
     const ch=ray.intersectObjects(tapHits().concat(set.tool==='stone'?SEEPS.filter(s=>!s.sealed).map(s=>s.hit):[]))[0],ud=ch&&ch.object.userData;
@@ -862,10 +869,10 @@ const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
         if(set.tool==='stone')stoneTap(x,z);
         else if(set.tool==='plant'){const sp=SEEPS.find(s=>!s.sealed&&Math.hypot(s.x-x,s.z-z)<1.4);if(sp)toast('A sludge seep. Seal it with stones: pick the Stones tool.');
           else if(spend(1)){const res=plant(x,z,set.seed,'user');if(!res.ok){if(!res.dry){energy++;updEnergy()}ripple(x,z,.6,false)}else coachDone();if(res.msg)toast(res.msg)}}
-        else toast(set.tool==='dig'?'Drag to dig. Use two fingers to move around.':'Drag over the water to clean it.')}}}
+        else{lastBrush=null;brush(x,z,true);settleTerrain();hideCursor()}}}}
   if(!ptrs.size){if(gesture&&gesture.painting)settleTerrain();hideCursor();gesture=null}};
 cvs.addEventListener('pointerup',up);cvs.addEventListener('pointercancel',up);
-cvs.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.5,Math.min(1.4,zoom*(1+e.deltaY*.001)))},{passive:false});
+cvs.addEventListener('wheel',e=>{e.preventDefault();zoomT=Math.max(.5,Math.min(1.4,zoomT*(1+e.deltaY*.0015)))},{passive:false});
 
 /* ui */
 let toastT;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
@@ -922,7 +929,7 @@ function apply(){
   if(cur.season!==set.season)rebuild();cur={season:set.season};
   const cc=C(st.bgDay).lerp(C('#ffffff'),.8);document.body.style.setProperty('--card','#'+cc.getHexString());
   $('#soundBtn').textContent=set.sound?'Sound on':'Sound off';$('#soundBtn').setAttribute('aria-pressed',set.sound);if(master)master.gain.value=set.sound?.7:0;
-  try{localStorage.setItem('rewild-v14',JSON.stringify({season:set.season,time:set.time,seed:set.seed,sound:set.sound,rules:set.rules}))}catch(e){}
+  try{localStorage.setItem('rewild-v15',JSON.stringify({season:set.season,time:set.time,seed:set.seed,sound:set.sound,rules:set.rules}))}catch(e){}
 }
 function rebuild(){makeMats(STY());buildWilds();buildScum();SEEPS.forEach(sp=>{if(!sp.sealed){scene.remove(sp.obj);makeSeep(sp)}});items.forEach(it=>{dropProp(it);makeProp(it);if(it.pod){dropTap(it,'pod');addTap(it,'pod')}if(it.cacheT){dropTap(it,'cacheT');addTap(it,'cacheT')}});animals.forEach(a=>{scene.remove(a.obj);makeAnimal(a)});birds.forEach(b=>{const p=b.obj.position.clone();scene.remove(b.obj);makeBird(b);b.obj.position.copy(p)});bugs.forEach(b=>{scene.remove(b.obj);makeBug(b)});
   clues.forEach(c=>{c.spk.material=mats.spark;c.hit.material=mats.inv});makeFlies();if(TU.length)buildCover();paintGround()}
@@ -949,14 +956,13 @@ $('#tools').addEventListener('click',e=>{const b=e.target.closest('[data-tool]')
 $('#ctxBtns').addEventListener('click',e=>{const b=e.target.closest('[data-dig]');if(!b)return;set.dig=b.dataset.dig;updCtx()});
 $('#seedbar').addEventListener('click',e=>{audioInit();const b=e.target.closest('[data-seed]');if(!b)return;closeAll();set.seed=b.dataset.seed;apply()});
 $('#timePop').addEventListener('click',e=>{const b=e.target.closest('[data-speed]');if(!b)return;speed=+b.dataset.speed;document.querySelectorAll('[data-speed]').forEach(x=>x.setAttribute('aria-pressed',x===b));closeAll()});
-$('#homeBtn').addEventListener('click',()=>{tgt.set(HOME.x,0,HOME.z);zoom=1});
 $('#soundBtn').addEventListener('click',()=>{set.sound=!set.sound;apply();if(set.sound)audioInit()});
 $('#resetBtn').addEventListener('click',()=>{reset();closeAll();toast('The valley is dry and silent again')});
 $('#coachBtn').addEventListener('click',()=>{$('#coach').classList.remove('off');closeAll()});
 $('#demoBtn').addEventListener('click',()=>{KINDS.forEach(k=>giveSeeds(k,5));giveStones(6);energy=EMAX;updEnergy();toast('Test boost: seeds, 6 stones and full energy');closeAll()});
 
 /* loop */
-let waterT=0,bankT=0,last=performance.now(),hudT=0,coverT=0,paintT=0,lushT=0,lastCen=null,curS=1,curNF=0;
+let growT=0,growAcc=0,coverDirty=1,waterT=0,bankT=0,last=performance.now(),hudT=0,coverT=0,paintT=0,lushT=0,lastCen=null,curS=1,curNF=0;
 function timeOk(w){if(!w)return true;if(w==='night')return curNF>.5;if(w==='dawn')return phase>.6&&curS<.85&&curS>.05;return curS<.8&&curS>.05}
 const col=new THREE.Color(),col2=new THREE.Color();
 function frame(now){
@@ -965,14 +971,14 @@ function frame(now){
   const st=STY();
   if(set.time==='auto'){phase+=dt/120;if(phase>=1){phase-=1;day++}}else phase={day:0,dusk:.3,night:.5}[set.time];
   const s=sm((Math.cos(TAU*phase)+.8)/1.1),nf=Math.max(0,Math.min(1,(.45-s)/.3));curS=s;curNF=nf;
-  let changed=false;const lr=dt*.28*growMul;for(let i=0;i<NV;i++){const d=(BCAP[i]<1?Math.min(TG[i],BCAP[i]):TG[i])-L[i];if(d){L[i]+=Math.sign(d)*Math.min(Math.abs(d),lr);changed=true}}
+  growAcc+=dt;let changed=false;if(now-growT>100){growT=now;const lr=growAcc*.28*growMul;growAcc=0;for(let i=0;i<NV;i++){const d=(BCAP[i]<1?Math.min(TG[i],BCAP[i]):TG[i])-L[i];if(d){L[i]+=Math.sign(d)*Math.min(Math.abs(d),lr);changed=true}}if(changed)coverDirty=1}
   for(const it of items)if(it.g<1){it.g=Math.min(1,it.g+dt*.65*growMul);scaleProp(it)}
   for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=rdt*(f.ok?1.1:2.2);const e=1-(1-f.t)**3;f.m.scale.setScalar(.2+e*f.R);f.m.material.opacity=Math.max(0,(1-f.t)*.8);if(f.t>=1){scene.remove(f.m);f.m.material.dispose();fx.splice(i,1)}}
   stepDam(dt);stepPuffs(rdt);
   if(now-waterT>250){waterT=now;if(speed)stepWater();paintWater();updScum();if(gesture&&gesture.painting&&terrDirty){settleTerrain()}}
   if(now-bankT>1500){bankT=now;updBankCap()}
   if(changed&&now-paintT>90){paintT=now;paintGround()}
-  if(now-coverT>220){coverT=now;updateCover()}
+  if(coverDirty&&now-coverT>300){coverT=now;coverDirty=0;updateCover()}
   if(now-lushT>500){const sdt=(now-lushT)/1000*speed;lushT=now;lushIdx=[];let sum=0;for(let i=0;i<NV;i++)if(IN[i]&&VH[i]>.08){sum+=L[i];if(L[i]>.6)lushIdx.push(i)}bloom=sum/landN;
     const c=census();lastCen=c;
     for(const sp of SPECIES){const s0=S[sp.id],met=sp.needs.filter(n=>n.f(c)).length,all=met===sp.needs.length;
@@ -993,6 +999,7 @@ function frame(now){
   sun.intensity=(.08+.6*sm(s*1.5))*st.light;sun.color.set(st.dusk).lerp(C('#fffaf0'),sm((s-.45)*2.2));
   const a=phase*TAU;sun.position.set(tgt.x+7+3*Math.sin(a),12+6*s,tgt.z-6+3*Math.cos(a));
   mats.blob.opacity=.5-.25*nf;
+  {const k=1-Math.exp(-rdt*14);zoom+=(zoomT-zoom)*k;tgt.lerp(tgtT,k)}
   placeCam();renderer.render(scene,cam);
   if(now-hudT>250){hudT=now;
     app.style.setProperty('--bgc','#'+col.getHexString());
@@ -1000,7 +1007,6 @@ function frame(now){
     const ang=Math.PI*(1-((phase+.25)%1)*2);$('#sunDot').setAttribute('cx',17+Math.cos(ang)*12);$('#sunDot').setAttribute('cy',19-Math.abs(Math.sin(ang))*12);
     $('#dome').setAttribute('fill',s>.5?'#f2b84b':s>.25?'#e98a6a':'#4a4f8a');
     updGoal();$('#bloomN').textContent=Math.round(bloom*100);$('#wqN').textContent=Math.round(wqAvg*100)+'%';$('#ringArc').setAttribute('stroke-dashoffset',94.2*(1-bloom));
-    $('#homeBtn').classList.toggle('on',Math.hypot(tgt.x-HOME.x,tgt.z-HOME.z)>3||Math.abs(zoom-1)>.25);
   }
 }
 addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)});document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault());
