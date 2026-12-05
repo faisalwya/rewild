@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Rewild Prototype Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Pixelify+Sans:wght@500;700&family=Chakra+Petch:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cozy, quiet, hopeful; a prototype lab, not a menu
+   IDEA: a terrarium of a dying alien valley you bring back to life
+   PICTURE: the valley itself fills the screen; HUD floats over it
+   COLOUR and TYPE: per art style (pixel dusk, soft pastel, glow ink)
+   LAYOUT: landscape phone first; HUD tray or rail; lab sheet on the right */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1420;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{--f:'Fredoka',system-ui,sans-serif;--r:22px;--panel:rgba(255,250,244,.84);--ink:#4a3b47;--sub:#7b6873;--acc:#f0907f;--sel:rgba(240,144,127,.22);--bd:1px solid rgba(255,255,255,.7);--sh:0 8px 24px rgba(70,40,50,.18);font:16px/1.4 var(--f);color:var(--ink)}
+body[data-style=pixel]{--f:'Pixelify Sans',monospace;--r:0px;--panel:#2b2238;--ink:#fbe9d0;--sub:#c9b39c;--acc:#ffb36b;--sel:#5a3f4f;--bd:3px solid #120d18;--sh:0 4px 0 #120d18}
+body[data-style=ink]{--f:'Chakra Petch',system-ui,sans-serif;--r:10px;--panel:rgba(12,10,26,.8);--ink:#d8f7ff;--sub:#8fb4c4;--acc:#5ff4ff;--sel:rgba(95,244,255,.16);--bd:1px solid rgba(95,244,255,.35);--sh:0 0 22px rgba(95,244,255,.12)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-style="pixel" data-hud="tray">
+<canvas id="cv" aria-label="The valley. Tap a tile to plant the selected seed."></canvas>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#hud>*{pointer-events:auto}
+.pn{background:var(--panel);border:var(--bd);border-radius:var(--r);box-shadow:var(--sh);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#top{position:absolute;top:inherit;left:inherit;display:flex;gap:8px;align-items:center;top:max(10px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left))}
+.chip{display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:44px}
+.chip b{font-weight:600}
+.chip small{color:var(--sub);font-size:14px}
+.meter{display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:44px;font-size:14px}
+.bar{width:90px;height:10px;border-radius:var(--r);background:rgba(127,127,127,.25);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+#labBtn{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));min-height:44px;min-width:64px;padding:8px 16px;font-weight:600}
+#seeds{position:absolute;display:flex;gap:4px;padding:6px}
+body[data-hud=tray] #seeds{left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom))}
+body[data-hud=rail] #seeds{flex-direction:column;right:max(14px,env(safe-area-inset-right));top:50%;transform:translateY(-42%)}
+.seed{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 14px 6px 8px;background:transparent;border:0;border-radius:calc(var(--r)*.75)}
+body[data-hud=rail] .seed{flex-direction:column;gap:2px;padding:6px 10px;font-size:13px}
+.seed svg{width:36px;height:36px;flex:none}
+.seed[aria-pressed=true]{background:var(--sel);color:var(--acc)}
+.seed span{white-space:nowrap}
+</style>
+<div id="hud">
+  <div id="top">
+    <div class="pn chip"><b>Rust Valley</b><small id="clock">Day 1 · Dawn</small></div>
+    <div class="pn meter"><span>Bloom</span><div class="bar"><i id="bloomBar"></i></div><span id="bloomTxt">0%</span></div>
+  </div>
+  <button id="labBtn" class="pn" aria-expanded="false" aria-controls="lab">Lab</button>
+  <div id="seeds" class="pn" role="toolbar" aria-label="Seeds">
+    <button class="seed" data-seed="moss" aria-pressed="true"><svg viewBox="0 0 36 36"><ellipse cx="18" cy="30" rx="13" ry="3" fill="rgba(0,0,0,.18)"/><circle cx="11" cy="24" r="6" fill="#4e9a6a"/><circle cx="20" cy="21" r="8" fill="#63b38a"/><circle cx="27" cy="25" r="5" fill="#4e9a6a"/><circle cx="17" cy="18" r="3" fill="#9fdcae"/></svg><span>Moss</span></button>
+    <button class="seed" data-seed="reed" aria-pressed="false"><svg viewBox="0 0 36 36"><path d="M12 31Q12 18 10 9M18 31Q18 15 19 5M24 31Q24 19 26 10" stroke="#3f7a55" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="10" cy="9" rx="2" ry="4" fill="#e0c46c"/><ellipse cx="19" cy="5" rx="2" ry="4" fill="#e0c46c"/><ellipse cx="26" cy="10" rx="2" ry="4" fill="#e0c46c"/></svg><span>Reed</span></button>
+    <button class="seed" data-seed="glow" aria-pressed="false"><svg viewBox="0 0 36 36"><circle cx="19" cy="11" r="9" fill="#ff8fc6" opacity=".25"/><path d="M18 32Q16 22 19 12" stroke="#3f7a55" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="13" cy="24" rx="5" ry="2.2" transform="rotate(-25 13 24)" fill="#4e9a6a"/><ellipse cx="23" cy="21" rx="5" ry="2.2" transform="rotate(25 23 21)" fill="#4e9a6a"/><circle cx="19" cy="11" r="5" fill="#ff8fc6"/><circle cx="17.5" cy="9.5" r="2" fill="#ffe0f0"/></svg><span>Glowbloom</span></button>
+  </div>
+  <div id="toast" class="pn" role="status" aria-live="polite"></div>
+</div>
+
+<style>
+#toast{position:absolute;left:50%;top:70px;transform:translate(-50%,-8px);padding:8px 16px;font-size:14px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#lab{position:fixed;top:max(64px,calc(env(safe-area-inset-top) + 58px));right:max(14px,env(safe-area-inset-right));width:min(360px,calc(100vw - 28px));max-height:calc(100% - 80px);overflow:auto;padding:14px 16px 16px;display:none;z-index:5}
+#lab.on{display:block}
+#lab h2{margin:0 0 2px;font-size:18px;font-weight:600}
+#lab p{margin:0 0 10px;color:var(--sub);font-size:14px}
+.grp{margin-top:10px}
+.grp>span{display:block;font-size:14px;color:var(--sub);margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.act button{min-height:44px;padding:8px 12px;border-radius:calc(var(--r)*.6);background:rgba(127,127,127,.14);border:0;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--sel);color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.act{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+#rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:32px;background:#1a1420ee;color:#fbe9d0;z-index:9}
+#rot div{max-width:300px}
+#rot button{margin-top:16px;min-height:44px;padding:8px 18px;border-radius:12px;border:2px solid #ffb36b;background:none;color:#ffb36b}
+@media (orientation:portrait) and (max-width:700px){#rot:not(.off){display:grid}}
+</style>
+<div id="lab" class="pn" role="dialog" aria-label="Prototype lab">
+  <h2>Prototype lab <small style="color:var(--sub);font-size:14px">v01</small></h2>
+  <p>Compare view, art style and interface. Plants and creatures are placeholders.</p>
+  <div id="groups"></div>
+  <div class="act"><button id="demo">Grow a demo patch</button><button id="reset">Reset valley</button></div>
+</div>
+<div id="rot"><div><p>Rewild is built for landscape. Turn your phone sideways.</p><button id="rotOk">Play anyway</button></div></div>
+
+<script>
+{
+const C=14,R=9,SLICE=5,TAU=Math.PI*2;
+const STY={
+ pixel:{px:3,rust:['#b8674b','#8f4a37'],lush:['#63b38a','#3e8768'],rich:'#9fdcae',water:['#3f8fbf','#8fd8ee'],moss:'#4e9a6a',stem:'#3f7a55',reed:'#e0c46c',bloom:'#ff8fc6',creature:'#f4e7cc',glow:'#9ff7e0',sky:['#f7c6a3','#fde7c8'],skyN:['#14122e','#33295a'],ground:'#2a1f2c',dusk:'#ffb48a',night:'#6064b4',outline:null,planet:'#e9a6c8',base:.12},
+ soft:{px:0,rust:['#e4ad92','#cf957c'],lush:['#a9dbbb','#88c4a2'],rich:'#c9efc9',water:['#8fcde4','#d4f3fb'],moss:'#8ccaa0',stem:'#6fae86',reed:'#f0d58c',bloom:'#ffb0cf',creature:'#fff6ea',glow:'#d6fff3',sky:['#ffd6c4','#fff3e6'],skyN:['#2c2c52','#55507e'],ground:'#ead8cc',dusk:'#ffc8a8',night:'#8083c6',outline:null,planet:'#c9b6f0',base:.1},
+ ink:{px:2,rust:['#7b3e45','#552832'],lush:['#2e7f70','#1c5650'],rich:'#47b393',water:['#1f5f9c','#4fc3ff'],moss:'#2c8a6c',stem:'#1f6a55',reed:'#c9a845',bloom:'#ff5fd2',creature:'#d9fbff',glow:'#5ff4ff',sky:['#3b2a55','#8a4d6e'],skyN:['#07071a','#1a1433'],ground:'#0d0a16',dusk:'#e08aa8',night:'#5157a8',outline:'#120c1c',planet:'#ff9f7a',base:.35}
+};
+const WATER=['3,0','3,1','3,2','4,3','4,4','5,4','5,5','6,5','6,6','7,6'];
+let set={view:'top',style:'pixel',hud:'tray',time:'auto',seed:'moss'};
+try{Object.assign(set,JSON.parse(localStorage.getItem('rewild-lab')||'{}'))}catch(e){}
+
+/* helpers */
+const hash=(a,b,c=0)=>{let h=Math.imul(a,374761393)+Math.imul(b,668265263)+Math.imul(c,1442695041)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296};
+let RC={};
+const RGB=h=>RC[h]||(RC[h]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
+const mix=(a,b,t)=>{const A=RGB(a),B=RGB(b);t=t<0?0:t>1?1:t;return '#'+[0,1,2].map(i=>Math.round(A[i]+(B[i]-A[i])*t).toString(16).padStart(2,'0')).join('')};
+const rgba=(h,a)=>{const c=RGB(h);return `rgba(${c[0]},${c[1]},${c[2]},${a})`};
+const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+
+/* world */
+let tiles,creatures,day,phase,time=0,ripples=[],toastT;
+const spores=Array.from({length:44},(_,i)=>({x:hash(i,8),y:hash(i,9),v:.01+hash(i,10)*.02,ph:hash(i,11)*TAU}));
+function reset(){
+  tiles=[];
+  for(let y=0;y<R;y++)for(let x=0;x<C;x++){
+    const e=hash(x>>1,y>>1,7)*.6+hash(x,y,3)*.4,w=WATER.includes(x+','+y);
+    tiles.push({x,y,water:w,elev:w?0:e>.62?2:e>.36?1:0,life:0,target:.04,plant:null});
+  }
+  tiles.forEach(t=>{if(t.water)tiles.forEach(o=>{const d=Math.hypot(o.x-t.x,o.y-t.y);if(!o.water&&d<1.6)o.target=Math.max(o.target,.3)})});
+  tiles.forEach(t=>t.life=t.target);
+  creatures=[];day=1;phase=.86;
+  plantAt(2,1,'reed',true);plantAt(5,3,'moss',true);
+}
+const T=(x,y)=>tiles[y*C+x];
+function plantAt(x,y,type,instant){const t=T(x,y);if(!t||t.water||t.plant)return;t.plant={type,g:instant?1:0,b:hash(x,y,99)*TAU};spread(t,type)}
+function spread(t,type){
+  const nearW=tiles.some(o=>o.water&&Math.hypot(o.x-t.x,o.y-t.y)<1.5);
+  const rad=type==='reed'&&nearW?2.7:type==='glow'?1.2:1.7;
+  tiles.forEach(o=>{if(o.water)return;const d=Math.hypot(o.x-t.x,o.y-t.y);if(d<=rad)o.target=Math.max(o.target,d===0?1:1-d/(rad+.7))});
+}
+function plant(i){
+  const t=tiles[i];
+  if(t.water)return toast('That is water. Try the bank beside it.');
+  if(t.plant)return toast('Something is already growing here');
+  plantAt(t.x,t.y,set.seed);
+}
+function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),1600)}
+
+/* canvas */
+const cv=document.getElementById('cv'),mc=cv.getContext('2d');
+const buf=document.createElement('canvas'),X=buf.getContext('2d');
+let cssW,cssH,dpr,q,pixel,lay={},glows=[],OL=null,OLW=1;
+const P=v=>pixel?Math.round(v):v;
+function resize(){
+  cssW=innerWidth;cssH=innerHeight;dpr=Math.min(devicePixelRatio||1,3);
+  cv.width=Math.round(cssW*dpr);cv.height=Math.round(cssH*dpr);
+  const st=STY[set.style];pixel=!!st.px;q=pixel?1/st.px:dpr;
+  buf.width=Math.ceil(cssW*q);buf.height=Math.ceil(cssH*q);
+}
+function reserve(){const r=set.hud==='tray'?[16,60,16,86]:[16,60,104,14];return {l:r[0]*q,t:r[1]*q,r:r[2]*q,b:r[3]*q}}
+function circ(x,y,r,f){X.beginPath();X.arc(x,y,Math.max(.5,r),0,TAU);X.fillStyle=f;X.fill();if(OL){X.strokeStyle=OL;X.lineWidth=OLW;X.stroke()}}
+function ell(x,y,rx,ry,rot,f){X.beginPath();X.ellipse(x,y,Math.max(.5,rx),Math.max(.5,ry),rot,0,TAU);X.fillStyle=f;X.fill();if(OL){X.strokeStyle=OL;X.lineWidth=OLW;X.stroke()}}
+const tileCol=(t,st)=>{const l=sm(t.life);let c=mix(st.rust[0],st.lush[0],l);if(t.life>.85)c=mix(c,st.rich,(t.life-.85)/.15*.5);return c};
+const shade=(t,st)=>mix(st.rust[1],st.lush[1],sm(t.life));
+
+function drawPlant(type,x,y,s,p,st){
+  const g=1-(1-p.g)**3,sw=Math.sin(time*1.6+p.b)*s*.025;
+  if(type==='moss'){
+    [[-.2,0,.15],[.04,-.04,.2],[.22,.01,.13]].forEach(([dx,dy,r])=>{const rr=r*s*g,cx=x+dx*s,cy=y+dy*s-rr*.6;circ(cx,cy,rr,st.moss);const o=OL;OL=null;circ(cx-rr*.3,cy-rr*.35,rr*.38,mix(st.moss,'#ffffff',.28));OL=o});
+  }else if(type==='reed'){
+    X.lineCap='round';
+    for(let k=-1;k<=1;k++){const bx=x+k*s*.13,h=s*(k?.48:.62)*g,tx=bx+sw*(1.6+k*.4),ty=y-h;
+      X.beginPath();X.moveTo(bx,y);X.quadraticCurveTo(bx,y-h*.5,tx,ty);X.strokeStyle=st.stem;X.lineWidth=Math.max(1,s*.045);X.stroke();
+      ell(tx,ty,s*.045*g,s*.1*g,sw/s*2,st.reed)}
+  }else{
+    const h=s*.62*g,tx=x+sw*2,ty=y-h;
+    X.lineCap='round';X.beginPath();X.moveTo(x,y);X.quadraticCurveTo(x-s*.05,y-h*.5,tx,ty);X.strokeStyle=st.stem;X.lineWidth=Math.max(1,s*.05);X.stroke();
+    ell(x-s*.1,y-h*.32,s*.11*g,s*.045*g,-.5,st.moss);ell(x+s*.1,y-h*.45,s*.11*g,s*.045*g,.5,st.moss);
+    const r=s*.12*g;circ(tx,ty,r,st.bloom);const o=OL;OL=null;circ(tx-r*.3,ty-r*.3,r*.42,mix(st.bloom,'#ffffff',.6));OL=o;
+    glows.push([tx,ty,s*.75*g,st.bloom,1]);
+  }
+}
+function drawMote(x,y,s,c,st){
+  const a=sm(c.a),hop=Math.abs(Math.sin(c.ph))*s*(c.moving?.09:.02),by=y-s*.17-hop,d=c.dir;
+  X.fillStyle='rgba(0,0,0,.22)';X.beginPath();X.ellipse(x,y,s*.17*a,s*.055*a,0,0,TAU);X.fill();
+  X.beginPath();X.moveTo(x+d*s*.03,by-s*.12);X.quadraticCurveTo(x+d*s*.02,by-s*.24,x+d*s*.1+Math.sin(time*3)*s*.02,by-s*.27);X.strokeStyle=mix(st.creature,'#000000',.35);X.lineWidth=Math.max(1,s*.025);X.stroke();
+  const tx=x+d*s*.1+Math.sin(time*3)*s*.02,ty=by-s*.27;
+  ell(x,by,s*.18*a,s*.15*a,0,st.creature);
+  const o=OL;OL=null;
+  circ(tx,ty,s*.035*a,st.glow);glows.push([tx,ty,s*.4*a,st.glow,.9]);
+  const blink=((time+c.seed*7)%4)<.12,ex=x+d*s*.035;
+  if(blink){X.fillStyle='#2a2233';X.fillRect(ex-s*.07,by-s*.02,s*.04,Math.max(1,s*.012));X.fillRect(ex+s*.03,by-s*.02,s*.04,Math.max(1,s*.012))}
+  else{circ(ex-s*.05,by-s*.02,s*.024*a,'#2a2233');circ(ex+s*.05,by-s*.02,s*.024*a,'#2a2233')}
+  circ(ex-s*.09,by+s*.03,s*.022*a,rgba(st.bloom,.6));circ(ex+s*.09,by+s*.03,s*.022*a,rgba(st.bloom,.6));
+  OL=o;
+}
+function tufts(x0,y0,w,h,t,st,u,k0){
+  if(t.life<.42)return;const n=t.life>.8?4:2;X.fillStyle=mix(st.lush[1],st.lush[0],.2);
+  for(let k=0;k<n;k++){const px=P(x0+hash(t.x,t.y,k+k0)*(w-3*u)),py=P(y0+hash(t.x,t.y,k+k0+20)*(h-3*u));X.fillRect(px,py+u,u,2*u);X.fillRect(px+u,py,u,3*u);X.fillRect(px+2*u,py+u,u,2*u)}
+  if(t.life>.9&&hash(t.x,t.y,77)>.45){X.fillStyle=st.bloom;X.fillRect(P(x0+hash(t.x,t.y,78)*(w-u)),P(y0+hash(t.x,t.y,79)*(h-u)),u,u)}
+}
+
+function sky(W,H,s,nf,st){
+  const g=X.createLinearGradient(0,0,0,H);g.addColorStop(0,mix(st.skyN[0],st.sky[0],s));g.addColorStop(1,mix(st.skyN[1],st.sky[1],s));X.fillStyle=g;X.fillRect(0,0,W,H);
+  const ss=Math.max(1,H/260);
+  for(let i=0;i<70;i++){const a=nf*(.35+.65*hash(i,3))*(.75+.25*Math.sin(time*2+i));if(a<.03)continue;X.fillStyle=rgba('#ffffff',a);X.fillRect(P(hash(i,1)*W),P(hash(i,2)*H*.6),ss,ss)}
+  const px=W*.8,py=H*.2,pr=Math.min(W,H)*.075;
+  X.strokeStyle=rgba('#ffffff',.45);X.lineWidth=Math.max(1,pr*.12);
+  X.beginPath();X.ellipse(px,py,pr*1.9,pr*.42,-.35,Math.PI,TAU);X.stroke();
+  const pg=X.createLinearGradient(px-pr,py-pr,px+pr,py+pr);pg.addColorStop(0,mix(st.planet,'#ffffff',.35));pg.addColorStop(1,mix(st.planet,'#000000',.25));
+  X.beginPath();X.arc(px,py,pr,0,TAU);X.fillStyle=pg;X.fill();
+  X.beginPath();X.ellipse(px,py,pr*1.9,pr*.42,-.35,0,Math.PI);X.stroke();
+  circ(W*.63,H*.11,pr*.22,mix(st.sky[1],'#ffffff',.5));
+  return mix(st.skyN[1],st.sky[1],s);
+}
+
+function drawTop(W,H,st){
+  const r=reserve(),aw=W-r.l-r.r,ah=H-r.t-r.b;let ts=Math.min(aw/C,ah/R);if(pixel)ts=Math.floor(ts);
+  const ox=P(r.l+(aw-ts*C)/2),oy=P(r.t+(ah-ts*R)/2),u=Math.max(1,P(ts/16));
+  lay={ts,ox,oy};
+  X.fillStyle=st.ground;X.fillRect(0,0,W,H);
+  X.fillStyle=rgba(st.rust[1],.35);for(let i=0;i<120;i++)X.fillRect(P(hash(i,4)*W),P(hash(i,5)*H),u*2,u);
+  X.fillStyle='rgba(0,0,0,.3)';X.fillRect(ox+ts*.15,oy+ts*.22,ts*C,ts*R);
+  const items=[],seam=pixel?0:.6;
+  for(const t of tiles){
+    const x0=ox+t.x*ts,y0=oy+t.y*ts;
+    if(t.water){
+      X.fillStyle=st.water[0];X.fillRect(x0,y0,ts+seam,ts+seam);
+      X.fillStyle=rgba(st.water[1],.6);
+      for(let k=0;k<2;k++){const hx=hash(t.x,t.y,k+20);X.fillRect(P(x0+hx*ts*.55),P(y0+(hx*ts+time*ts*.12*(k+1))%(ts-u)),P(ts*.35),u)}
+      glows.push([x0+ts/2,y0+ts/2,ts*.8,st.water[1],.3]);
+    }else{
+      X.fillStyle=tileCol(t,st);X.fillRect(x0,y0,ts+seam,ts+seam);
+      X.fillStyle=shade(t,st);for(let k=0;k<4;k++)X.fillRect(P(x0+hash(t.x,t.y,k)*(ts-u)),P(y0+hash(t.x,t.y,k+9)*(ts-u)),u,u);
+      if(t.elev===2){X.fillStyle=rgba('#ffffff',.08);X.fillRect(x0,y0,ts,u)}
+      tufts(x0,y0,ts,ts,t,st,u,30);
+    }
+    if(OL){X.strokeStyle=rgba(OL,.45);X.lineWidth=1;X.strokeRect(x0+.5,y0+.5,ts-1,ts-1)}
+    if(t.plant)items.push([y0+ts*.78,()=>drawPlant(t.plant.type,x0+ts/2,y0+ts*.78,ts,t.plant,st)]);
+  }
+  for(const c of creatures){const y=oy+(c.y+.5)*ts+ts*.28;items.push([y,()=>drawMote(ox+(c.x+.5)*ts,y,ts,c,st)])}
+  items.sort((a,b)=>a[0]-b[0]).forEach(i=>i[1]());
+}
+
+function drawIso(W,H,st,s,nf){
+  sky(W,H,s,nf,st);
+  const r=reserve(),aw=W-r.l-r.r,ah=H-r.t-r.b,N=C+R;
+  let tw=Math.min(2*aw/N,ah/(N/4+1.6));if(pixel)tw=Math.floor(tw/2)*2;
+  const th=tw/2,D=th*1.2,ox=r.l+aw/2-(C-R)*tw/4,oy=r.t+(ah-(N*th/2+D+th*.5))/2+th;
+  lay={tw,th,list:[]};
+  X.fillStyle='rgba(0,0,0,.16)';X.beginPath();X.ellipse(ox+(C-R)*tw/4,oy+N*th/2+D*.9,N*tw/4*.75,th*1.3,0,0,TAU);X.fill();
+  const elevH=t=>t.elev*th*.28-(t.water?th*.1:0);
+  const pt=(x,y)=>{const t=T(Math.max(0,Math.min(C-1,Math.round(x))),Math.max(0,Math.min(R-1,Math.round(y))));return [ox+(x-y)*tw/2,oy+(x+y)*th/2-elevH(t)]};
+  for(let sum=0;sum<=N-2;sum++){
+    for(let x=Math.max(0,sum-R+1);x<=Math.min(C-1,sum);x++){
+      const y=sum-x,t=T(x,y),cx=ox+(x-y)*tw/2,cy=oy+(x+y)*th/2-elevH(t),hw=tw/2,hh=th/2,dd=D+elevH(t);
+      const top=t.water?st.water[0]:tileCol(t,st),sd=t.water?mix(st.water[0],st.ground,.3):shade(t,st);
+      const face=(pts,f)=>{X.beginPath();pts.forEach((p,i)=>i?X.lineTo(p[0],p[1]):X.moveTo(p[0],p[1]));X.closePath();X.fillStyle=f;X.fill();if(OL){X.strokeStyle=OL;X.lineWidth=OLW;X.stroke()}};
+      face([[cx-hw,cy],[cx,cy+hh],[cx,cy+hh+dd],[cx-hw,cy+dd]],mix(sd,st.ground,.3));
+      face([[cx,cy+hh],[cx+hw,cy],[cx+hw,cy+dd],[cx,cy+hh+dd]],mix(sd,st.ground,.55));
+      face([[cx,cy-hh],[cx+hw,cy],[cx,cy+hh],[cx-hw,cy]],top);
+      lay.list.push([y*C+x,cx,cy]);
+      if(t.water){X.fillStyle=rgba(st.water[1],.6);const k=(time*.3+hash(x,y,1))%1;X.fillRect(cx-hw*.3+k*hw*.4,cy-hh*.1,hw*.3,Math.max(1,th*.05));glows.push([cx,cy,tw*.7,st.water[1],.3])}
+      else if(t.life>.42){X.strokeStyle=mix(st.lush[1],st.lush[0],.2);X.lineWidth=Math.max(1,tw*.02);
+        for(let k=0;k<(t.life>.8?4:2);k++){const a=hash(x,y,k+30)-.5,b=hash(x,y,k+50)-.5,px=cx+(a-b)*hw*.8,py=cy+(a+b)*hh*.8;X.beginPath();X.moveTo(px,py);X.lineTo(px-tw*.02,py-tw*.07);X.moveTo(px,py);X.lineTo(px+tw*.02,py-tw*.06);X.stroke()}}
+      if(t.plant)drawPlant(t.plant.type,cx,cy+th*.12,tw*.62,t.plant,st);
+    }
+    for(const c of creatures)if(Math.round(c.x)+Math.round(c.y)===sum){const p=pt(c.x,c.y);drawMote(p[0],p[1]+th*.12,tw*.62,c,st)}
+  }
+}
+
+function drawSide(W,H,st,s,nf,bloom){
+  const skyB=sky(W,H,s,nf,st),hillC=mix(st.rust[0],st.lush[0],bloom);
+  for(let j=0;j<2;j++){X.beginPath();X.moveTo(0,H);for(let i=0;i<=48;i++){const xx=i/48;X.lineTo(xx*W,H*(.46+j*.08)-H*(.06*Math.sin(xx*7+j*2)+.035*Math.sin(xx*15+j)))}X.lineTo(W,H);X.fillStyle=mix(hillC,skyB,.6-j*.22);X.fill()}
+  const r=reserve(),cw=(W-r.l-r.r)/C,ox=r.l,gy=r.t+(H-r.t)*.6;
+  lay={cw,ox,top:H*.25};
+  for(let k=2;k>=0;k--){
+    const row=SLICE-k,yb=gy-k*H*.085,xo=ox+k*cw*.3,sc=1-k*.14,hz=k*.3,hs=[];
+    for(let i=0;i<C;i++){const t=T(i,row);hs.push(t.water?yb+cw*.06:yb-(t.elev*cw*.22+hash(i,row,5)*cw*.08)*sc)}
+    for(let i=0;i<C;i++){
+      const t=T(i,row),xl=xo+i*cw,xc=xl+cw/2,xr=xl+cw+.6,h=hs[i],yl=(hs[Math.max(0,i-1)]+h)/2,yr=(hs[Math.min(C-1,i+1)]+h)/2;
+      const poly=(d,f)=>{X.beginPath();X.moveTo(xl,yl+d);X.lineTo(xc,h+d);X.lineTo(xr,yr+d);X.lineTo(xr,H);X.lineTo(xl,H);X.closePath();X.fillStyle=mix(f,skyB,hz);X.fill()};
+      poly(0,t.water?st.water[0]:tileCol(t,st));
+      poly(cw*.2*sc,t.water?mix(st.water[0],st.ground,.4):mix(shade(t,st),st.ground,.4));
+      poly(cw*.62*sc,mix(st.ground,'#000000',.1));
+      if(OL&&!k){X.strokeStyle=OL;X.lineWidth=OLW;X.beginPath();X.moveTo(xl,yl);X.lineTo(xc,h);X.lineTo(xr,yr);X.stroke()}
+      if(t.water){X.fillStyle=rgba(st.water[1],.7-hz);X.fillRect(xl,h,cw,Math.max(1,cw*.03));glows.push([xc,h,cw*.8,st.water[1],.3*(1-hz)])}
+      else if(t.life>.42){X.strokeStyle=mix(mix(st.lush[1],st.lush[0],.2),skyB,hz);X.lineWidth=Math.max(1,cw*.025);
+        for(let m=0;m<(t.life>.8?5:3);m++){const f=hash(i,row,m+50),px=xl+f*cw,py=f<.5?yl+(h-yl)*f*2:h+(yr-h)*(f-.5)*2;X.beginPath();X.moveTo(px,py+1);X.lineTo(px+cw*.02,py-cw*.09*t.life*sc);X.stroke()}}
+      if(t.plant){X.globalAlpha=1-hz*.6;drawPlant(t.plant.type,xc,h+cw*.02,cw*.95*sc,t.plant,st);X.globalAlpha=1}
+    }
+    for(const c of creatures){const kk=Math.max(0,Math.min(2,SLICE-Math.round(c.y)));if(kk!==k)continue;const i=Math.max(0,Math.min(C-1,Math.round(c.x)));X.globalAlpha=1-hz*.5;drawMote(xo+(c.x+.5)*cw,hs[i]+cw*.02,cw*.95*sc,c,st);X.globalAlpha=1}
+  }
+}
+
+/* update */
+function update(dt){
+  time+=dt;
+  if(set.time==='auto'){phase+=dt/80;if(phase>=1){phase-=1;day++}}
+  else phase={day:0,dusk:.27,night:.5}[set.time];
+  for(const t of tiles){const d=t.target-t.life;t.life+=Math.sign(d)*Math.min(Math.abs(d),dt*.3);if(t.plant&&t.plant.g<1)t.plant.g=Math.min(1,t.plant.g+dt*.7)}
+  const lush=tiles.filter(t=>!t.water&&t.life>.6),want=(lush.length>=6)+(lush.length>=20)+(lush.length>=40);
+  if(creatures.length<want&&lush.length){const t=lush[Math.floor(Math.random()*lush.length)];creatures.push({x:t.x,y:t.y,tx:t.x,ty:t.y,wait:1,ph:0,a:0,dir:1,seed:Math.random(),moving:false});toast('Something moved in. A mote has arrived.')}
+  for(const c of creatures){
+    c.a=Math.min(1,c.a+dt*1.5);
+    if(c.wait>0){c.wait-=dt;c.moving=false;c.ph+=dt*2;continue}
+    const dx=c.tx-c.x,dy=c.ty-c.y,d=Math.hypot(dx,dy);
+    if(d<.04){const near=lush.filter(t=>Math.hypot(t.x-c.x,t.y-c.y)<4),pool=near.length?near:lush;if(pool.length){const t=pool[Math.floor(Math.random()*pool.length)];c.tx=t.x;c.ty=t.y}c.wait=1+Math.random()*3;continue}
+    const s=Math.min(d,dt*.9);c.x+=dx/d*s;c.y+=dy/d*s;if(Math.abs(dx)>.01)c.dir=Math.sign(dx);c.ph+=dt*9;c.moving=true;
+  }
+  for(const p of spores){p.y-=p.v*dt;if(p.y<0){p.y=1;p.x=Math.random()}}
+  ripples=ripples.filter(r=>time-r[2]<.5);
+}
+
+/* frame */
+let last=performance.now(),hudT=0;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);
+  const st=STY[set.style],W=buf.width,H=buf.height,s=.5+.5*Math.cos(TAU*phase),nf=Math.max(0,Math.min(1,(.45-s)/.3));
+  const land=tiles.filter(t=>!t.water),bloom=land.reduce((a,t)=>a+t.life,0)/land.length;
+  OL=st.outline;OLW=Math.max(1,W/700);glows=[];
+  X.setTransform(1,0,0,1,0,0);X.globalCompositeOperation='source-over';X.clearRect(0,0,W,H);
+  if(set.view==='iso')drawIso(W,H,st,s,nf);else if(set.view==='side')drawSide(W,H,st,s,nf,bloom);else drawTop(W,H,st);
+  const tint=s>=.5?mix(st.dusk,'#ffffff',sm((s-.5)/.5)):mix(st.night,st.dusk,sm(s/.5));
+  X.globalCompositeOperation='multiply';X.fillStyle=tint;X.fillRect(0,0,W,H);
+  X.globalCompositeOperation='lighter';
+  const gs=st.base+(1-st.base)*nf;
+  for(const [x,y,r,c,k] of glows){const a=k*gs;if(a<.02||r<1)continue;const g=X.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,rgba(c,.55*a));g.addColorStop(1,rgba(c,0));X.fillStyle=g;X.fillRect(x-r,y-r,2*r,2*r)}
+  const ns=Math.floor(spores.length*Math.min(1,bloom*1.6)),sr=Math.max(1,H/220);
+  for(let i=0;i<ns;i++){const p=spores[i],a=gs*.7*(.6+.4*Math.sin(time*2+p.ph));X.fillStyle=rgba(st.glow,a);X.fillRect(P((p.x+Math.sin(time*.6+p.ph)*.01)*W),P(p.y*H),sr,sr)}
+  X.globalCompositeOperation='source-over';
+  for(const [x,y,t0] of ripples){const a=(time-t0)/.5;X.strokeStyle=rgba('#ffffff',.8*(1-a));X.lineWidth=Math.max(1,W/400);X.beginPath();X.arc(x,y,Math.min(W,H)*.05*a,0,TAU);X.stroke()}
+  mc.imageSmoothingEnabled=!pixel;mc.drawImage(buf,0,0,cv.width,cv.height);
+  if(now-hudT>250){hudT=now;const lbl=s>.7?'Day':s<.25?'Night':phase<.5?'Dusk':'Dawn';document.getElementById('clock').textContent=`Day ${day} · ${lbl}`;
+    const pc=Math.round(bloom*100);document.getElementById('bloomBar').style.width=pc+'%';document.getElementById('bloomTxt').textContent=pc+'%'}
+  requestAnimationFrame(frame);
+}
+
+/* input */
+function hit(x,y){
+  if(set.view==='top'){const i=Math.floor((x-lay.ox)/lay.ts),j=Math.floor((y-lay.oy)/lay.ts);return i>=0&&j>=0&&i<C&&j<R?j*C+i:-1}
+  if(set.view==='iso'){for(let k=lay.list.length-1;k>=0;k--){const [i,cx,cy]=lay.list[k];if(Math.abs(x-cx)/(lay.tw/2)+Math.abs(y-cy)/(lay.th/2)<=1)return i}return -1}
+  const i=Math.floor((x-lay.ox)/lay.cw);return y>lay.top&&i>=0&&i<C?SLICE*C+i:-1;
+}
+cv.addEventListener('pointerdown',e=>{
+  closeLab();const x=e.clientX*q,y=e.clientY*q,i=hit(x,y);
+  if(i>=0){ripples.push([x,y,time]);plant(i)}
+});
+const groups=[['view','View',[['top','Top-down'],['iso','Isometric'],['side','Side slice']]],['style','Art style',[['pixel','Pixel dusk'],['soft','Soft pastel'],['ink','Glow ink']]],['hud','Interface',[['tray','Bottom tray'],['rail','Side rail']]],['time','Time',[['auto','Cycle'],['day','Day'],['dusk','Dusk'],['night','Night']]]];
+document.getElementById('groups').innerHTML=groups.map(([k,l,o])=>`<div class="grp"><span>${l}</span><div class="seg">${o.map(([v,n])=>`<button data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div></div>`).join('');
+function apply(){
+  document.body.dataset.style=set.style;document.body.dataset.hud=set.hud;
+  document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',set[b.dataset.k]===b.dataset.v));
+  document.querySelectorAll('.seed').forEach(b=>b.setAttribute('aria-pressed',b.dataset.seed===set.seed));
+  resize();try{localStorage.setItem('rewild-lab',JSON.stringify(set))}catch(e){}
+}
+document.getElementById('groups').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;set[b.dataset.k]=b.dataset.v;apply()});
+document.getElementById('seeds').addEventListener('click',e=>{const b=e.target.closest('.seed');if(!b)return;set.seed=b.dataset.seed;apply()});
+const lab=document.getElementById('lab'),lb=document.getElementById('labBtn');
+function closeLab(){lab.classList.remove('on');lb.setAttribute('aria-expanded','false')}
+lb.addEventListener('click',()=>{const on=lab.classList.toggle('on');lb.setAttribute('aria-expanded',on)});
+document.getElementById('reset').addEventListener('click',()=>{reset();toast('The valley is back to rust')});
+document.getElementById('demo').addEventListener('click',()=>{
+  const types=['moss','reed','glow'];let n=0;
+  for(let k=0;k<60&&n<14;k++){const t=tiles[Math.floor(Math.random()*tiles.length)];if(t.water||t.plant)continue;if(!tiles.some(o=>o.water&&Math.hypot(o.x-t.x,o.y-t.y)<4.5))continue;plantAt(t.x,t.y,types[n%3]);n++}
+  closeLab();
+});
+document.getElementById('rotOk').addEventListener('click',()=>document.getElementById('rot').classList.add('off'));
+addEventListener('keydown',e=>{const m={'1':'moss','2':'reed','3':'glow'}[e.key];if(m){set.seed=m;apply()}if(e.key==='Escape')closeLab()});
+addEventListener('resize',resize);
+reset();apply();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
