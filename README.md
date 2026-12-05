@@ -2,14 +2,21 @@
 
 A cozy restoration game prototype. A drought and pollution left a valley silent; you clean the river, reshape the land and plant, and wildlife returns species by species.
 
-Portrait, mobile-first, soft clay 3D (three.js r128 from cdnjs). Single file for now.
+Portrait, mobile-first, soft clay 3D (three.js r128, kept in `vendor/` so it works offline). Single file on purpose: one file is one complete snapshot.
 
 ## Play
 
 - Latest: `index.html` (served by GitHub Pages)
-- Every earlier prototype is kept in `versions/` (`rewild-v01.html` to `rewild-v15.html`)
+- Every earlier prototype is kept in `versions/` (`rewild-v01.html` to `rewild-v16.html`)
 
-## Current state (v15)
+## Working on it
+
+- **Balance numbers** live in the `TUNE` block near the top of the script (energy, costs, stones, seed limits, growth, settle times, gifts, dawn gathering, water). Species needs live in `SPECIES`.
+- **Errors** show as a dark bar at the top of the screen (tap to dismiss), since an iPhone Home Screen app has no console.
+- **Before pushing**, run `node tools/check.js`. It loads `index.html` and every page in `versions/`, and reports JavaScript errors, broken version links, time jumps after backgrounding and energy over its cap. It needs Playwright once: `npm i --no-save playwright && npx playwright install chromium`.
+- **New version:** bump `VERSION` and `VERSION_NOTE` at the top of the script (title, lab label, settings key and "Open vNN" links follow), then run `sh tools/snapshot.sh` to save `versions/rewild-vNN.html`.
+
+## Current state (v16)
 
 - Tools: Plant (6 seeds), Shovel (dig and raise), Clean (net), Stones (pick up rocks, seal seeps, riffles, piles)
 - Polluted river with three sludge seeps, downstream flow, reeds and riffles that filter
@@ -18,4 +25,8 @@ Portrait, mobile-first, soft clay 3D (three.js r128 from cdnjs). Single file for
 
 ## Next
 
-A code critique comes first, then an agreed structure and refactor. Open design topics: species comfort and habitat loss, beaver dam placement and flooding, habitat types, animal models and movement, a Hands tool replacing Stones.
+`TUNE.catchUpMax` caps catch-up after the app was in the background. It is temporary: offline growth may become a feature.
+
+Game progress is not saved yet; a reload starts a fresh valley.
+
+Open design topics: species comfort and habitat loss, beaver dam placement and flooding, habitat types, animal models and movement, a Hands tool replacing Stones.
