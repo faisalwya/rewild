@@ -44,9 +44,6 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 html.standalone,html.standalone body{background:var(--bgc,#c6d9cf)}
 #app{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100vw,calc(100vh*.6));overflow:hidden;background:var(--bgc)}
 #app>canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none}
-.fade{position:absolute;left:0;right:0;pointer-events:none}
-.fade.top{top:0;height:18%;background:linear-gradient(var(--bgc) 15%,transparent)}
-.fade.bot{bottom:0;height:18%;background:linear-gradient(transparent,var(--bgc) 85%)}
 #top{position:absolute;left:0;right:0;top:0;padding:max(14px,env(safe-area-inset-top)) 14px 0;display:flex;align-items:center;gap:8px}
 #timePill{height:48px;display:flex;align-items:center;gap:6px;padding:0 13px 0 9px;white-space:nowrap}
 #timePill svg{width:34px;height:20px}
@@ -67,7 +64,6 @@ html.standalone,html.standalone body{background:var(--bgc,#c6d9cf)}
 #bloomBtn i{position:absolute;top:2px;right:2px;width:12px;height:12px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--card);display:none}
 #bloomBtn.new i{display:block}
 </style>
-<div class="fade top"></div><div class="fade bot"></div>
 <div id="top">
   <button class="card" id="timePill" aria-label="Time and speed" aria-expanded="false"><svg viewBox="0 0 34 20"><path id="dome" d="M2 19A15 15 0 0 1 32 19Z" fill="#f2b84b"/><circle id="sunDot" cx="6" cy="15" r="3" fill="#fff"/></svg><b id="dayTxt">Day 1</b><small id="timeLbl" hidden>Dawn</small></button>
   <div class="card stat" id="enPill" title="Energy, refills at dawn"><svg class="i" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7Z" fill="currentColor" stroke="none"/></svg><b id="enN">40</b></div>
@@ -108,15 +104,11 @@ html.standalone,html.standalone body{background:var(--bgc,#c6d9cf)}
 #goal{position:absolute;left:14px;right:14px;top:calc(max(14px,env(safe-area-inset-top)) + 58px);display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center;text-align:left;padding:9px 12px 9px 16px;border-radius:20px;z-index:2}
 #goal[hidden]{display:none}#goal span{font-size:15px;font-weight:700}#goal small{grid-column:1;font-size:13px;color:var(--sub);font-weight:500;line-height:1.3;margin-top:2px}#goal svg{grid-row:1/3;grid-column:2;color:var(--acc)}
 #goal.pulse{animation:gp .6s}@keyframes gp{50%{transform:scale(1.03)}}
-#coach{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 128px);transform:translateX(-50%);padding:10px 18px;font-size:15px;white-space:nowrap;animation:bob 2.4s ease-in-out infinite;pointer-events:none;z-index:2}
-#coach::after{content:"";position:absolute;left:50%;bottom:-7px;width:14px;height:14px;background:var(--card);transform:translateX(-50%) rotate(45deg);border-radius:3px}
-#coach.off{display:none}
-@keyframes bob{50%{transform:translate(-50%,-5px)}}
 #homeBtn{position:absolute;right:14px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 128px);opacity:0;transform:scale(.8);pointer-events:none;transition:opacity .2s,transform .2s}
 #homeBtn.on{opacity:1;transform:none;pointer-events:auto}
 </style>
 <div id="toast" class="card" role="status" aria-live="polite"></div>
-<button id="goal" class="card" hidden><span id="goalTxt"></span><small id="goalSub"></small><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button><div id="coach" class="card off"></div>
+<button id="goal" class="card" hidden><span id="goalTxt"></span><small id="goalSub"></small><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
 <div id="tools" class="card" role="toolbar" aria-label="Tools">
   <button data-tool="plant" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12c0-4-3-6-7-6 0 4 3 6 7 6Z"/><path d="M12 14c0-4 3-7 7-7 0 4-3 7-7 7Z"/></svg><span>Plant</span></button>
   <button data-tool="dig" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M14 4l6 6"/><path d="M17 7 9 15"/><path d="M9 15l-4 4a2 2 0 0 0 0-3l-1-1 3-3 2 3Z" fill="currentColor"/></svg><span>Shovel</span></button>
@@ -183,7 +175,7 @@ html.standalone,html.standalone body{background:var(--bgc,#c6d9cf)}
   <h2>Prototype lab <small id="verTxt"></small></h2>
   <p>The river is polluted. Carry stones to seal the sludge seeps, clear the water, and let reeds filter it. Reshape the land with the shovel: dig channels to bring water to dry ground, raise banks. Every action uses energy, which returns at dawn with a few seeds. Wildlife comes in tiers, Easy to Rare.</p>
   <div id="groups"></div>
-  <div class="act"><button id="soundBtn" aria-pressed="true">Sound on</button><button id="demoBtn">Test boost</button><button id="resetBtn">Reset valley</button><button id="coachBtn">Show tips again</button></div>
+  <div class="act"><button id="soundBtn" aria-pressed="true">Sound on</button><button id="demoBtn">Test boost</button><button id="resetBtn">Reset valley</button></div>
 </div></div>
 </div>
 
@@ -193,7 +185,7 @@ html.standalone,html.standalone body{background:var(--bgc,#c6d9cf)}
 {
 const $=s=>document.querySelector(s),app=$('#app'),TAU=Math.PI*2;
 /* VERSION: bump this when starting a new prototype, then run tools/snapshot.sh to keep a copy in versions/ */
-const VERSION=17,VERSION_NOTE='Hands tool replaces Stones',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-'+VTAG;
+const VERSION=17,VERSION_NOTE='Hands tool, full-screen map, hints toggle',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-'+VTAG;
 /* TUNE: the balance numbers in one place. Times are in game seconds (one day is TUNE.dayLength). */
 const TUNE={
  dayLength:120,          // seconds for a full day and night at Play speed
@@ -219,7 +211,7 @@ const TUNE={
  water:{seep:.35,reed:.012,riffle:.02,recover:.0008,net:.45}  // pollution from a seep, filtering per tick, net strength
 };
 document.title='Rewild Prototype '+VTAG;
-let set={season:'spring',time:'auto',seed:'reed',sound:true,tool:'plant',dig:'dig',rules:{energy:'on',seeds:'on',stones:'on',settle:'normal'}};
+let set={season:'spring',time:'auto',hints:'on',seed:'reed',sound:true,tool:'plant',dig:'dig',rules:{energy:'on',seeds:'on',stones:'on',settle:'normal'}};
 try{Object.assign(set,JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'))}catch(e){}
 Object.assign(set,{tex:'smooth',shade:'bands',tilt:'mid'});set.rules=Object.assign({energy:'on',seeds:'on',stones:'on',settle:'normal'},set.rules||{});
 const R_=k=>set.rules[k]==='on';
@@ -653,7 +645,7 @@ function placeHeld(x,z,conjure){
 }
 function putBack(){if(!held)return;const it=held.it;held=null;items.push(it);makeProp(it);ripple(it.x,it.z,.8,true);updCtx()}
 function sealSeep(sp){sp.sealed=true;scene.remove(sp.obj);const it={kind:'seal',x:sp.x,z:sp.z,s:1,rot:Math.random()*TAU,seed:5,g:0,age:0};items.push(it);makeProp(it);ripple(sp.x,sp.z,2,true);
-  const left=SEEPS.filter(s=>!s.sealed).length;toast(left?'Seep sealed. '+left+' still leaking somewhere in the valley.':'Every seep is sealed. The river can heal now.');audioPip();coachDone()}
+  const left=SEEPS.filter(s=>!s.sealed).length;toast(left?'Seep sealed. '+left+' still leaking somewhere in the valley.':'Every seep is sealed. The river can heal now.');audioPip()}
 const puffs=[];
 function dustPuff(x,z,raise){const m=new THREE.Mesh(U.sph[1],raise?mats.dirtP:mats.dustP);m.position.set(x,H(x,z)+.1,z);m.scale.setScalar(.3);scene.add(m);puffs.push({m,t:0})}
 function splash(x,z){const m=new THREE.Mesh(ringGeo,mats.splash);m.position.set(x,.06,z);m.scale.setScalar(.3);scene.add(m);puffs.push({m,t:0,ring:1})}
@@ -676,7 +668,7 @@ function nextGoal(){
   if(S.worm.stage<3){const i=pick(bankIdx);return {t:'Green the riverbanks',sub:'Plant along the cleaner water. Earthworms are close.',x:i!=null?VX[i]:0,z:i!=null?VZ[i]:0}}
   return null;
 }
-function updGoal(){const g=nextGoal(),el=$('#goal');if(!g){el.hidden=true;goalNow=null;return}
+function updGoal(){const g=nextGoal(),el=$('#goal');if(!g||set.hints==='off'){el.hidden=true;goalNow=null;return}
   if(!goalNow||goalNow.t.split('(')[0]!==g.t.split('(')[0]){el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse')}
   goalNow=g;el.hidden=false;$('#goalTxt').textContent=g.t;$('#goalSub').textContent=g.sub}
 $('#goal').addEventListener('click',()=>{if(!goalNow)return;closeAll();tgtT.set(Math.max(-PW/2+3,Math.min(PW/2-3,goalNow.x)),0,Math.max(-PD/2+3,Math.min(PD/2-1,goalNow.z+2.5)));zoomT=Math.min(zoomT,1);
@@ -914,7 +906,7 @@ const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
       if(hit){const x=hit.point.x,z=hit.point.z;
         if(set.tool==='hands')handsTap(x,z);
         else if(set.tool==='plant'){const sp=SEEPS.find(s=>!s.sealed&&Math.hypot(s.x-x,s.z-z)<1.4);if(sp)toast('A sludge seep. Seal it with stones: pick the Hands tool.');
-          else if(spend(TUNE.cost.plant)){const res=plant(x,z,set.seed,'user');if(!res.ok){if(!res.dry&&R_('energy')){energy+=TUNE.cost.plant;updEnergy()}ripple(x,z,.6,false)}else coachDone();if(res.msg)toast(res.msg)}}
+          else if(spend(TUNE.cost.plant)){const res=plant(x,z,set.seed,'user');if(!res.ok){if(!res.dry&&R_('energy')){energy+=TUNE.cost.plant;updEnergy()}ripple(x,z,.6,false)}if(res.msg)toast(res.msg)}}
         else{lastBrush=null;brush(x,z,true);settleTerrain();hideCursor()}}}}
   if(!ptrs.size){if(gesture&&gesture.painting)settleTerrain();hideCursor();gesture=null}};
 cvs.addEventListener('pointerup',up);cvs.addEventListener('pointercancel',up);
@@ -922,12 +914,11 @@ cvs.addEventListener('wheel',e=>{e.preventDefault();zoomT=Math.max(.5,Math.min(1
 
 /* ui */
 let toastT;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
-function coachDone(){$('#coach').classList.add('off');try{localStorage.setItem('rewild-coached7','1')}catch(e){}}
-try{if(localStorage.getItem('rewild-coached7'))$('#coach').classList.add('off')}catch(e){}
 $('#seedbar').innerHTML=KINDS.map(k=>`<button class="sd" data-seed="${k}" aria-pressed="false" aria-label="${SEEDS[k].name}">${SEEDS[k].svg}<span>${SEEDS[k].short||SEEDS[k].name}</span><b class="ct">0</b></button>`).join('');
 const groups=[
  ['season','Season',Object.entries(SEASONS).map(([k,p])=>[k,`<i class="sw3"><b style="background:${p.bgDay}"></b><b style="background:${p.dirt}"></b><b style="background:${p.leaf[0]}"></b></i>${p.name}`])],
- ['time','Time of day',[['auto','Cycle'],['day','Day'],['dusk','Dusk'],['night','Night']]]];
+ ['time','Time of day',[['auto','Cycle'],['day','Day'],['dusk','Dusk'],['night','Night']]],
+ ['hints','Hints',[['on','On'],['off','Off']]]];
 const RULES=[['energy','Energy limit',[['on','On'],['off','Off']]],['seeds','Seed limits',[['on','On'],['off','Off']]],['stones','Stone and soil limits',[['on','On'],['off','Off']]],['settle','Wildlife settling',[['normal','Normal'],['fast','Fast']]]];
 $('#groups').innerHTML=groups.map(([k,l,o])=>`<div class="grp"><span>${l}</span><div class="seg">${o.map(([v,n])=>`<button data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div></div>`).join('')+
   `<div class="grp"><span>Mode</span><div class="seg"><button data-preset="normal">Normal</button><button data-preset="sandbox">Sandbox</button></div></div>`+
@@ -977,7 +968,7 @@ function apply(){
   if(cur.season!==set.season)rebuild();cur={season:set.season};
   const cc=C(st.bgDay).lerp(C('#ffffff'),.8);document.body.style.setProperty('--card','#'+cc.getHexString());
   $('#soundBtn').textContent=set.sound?'Sound on':'Sound off';$('#soundBtn').setAttribute('aria-pressed',set.sound);if(master)master.gain.value=set.sound?.7:0;
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify({season:set.season,time:set.time,seed:set.seed,sound:set.sound,rules:set.rules}))}catch(e){}
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({season:set.season,time:set.time,hints:set.hints,seed:set.seed,sound:set.sound,rules:set.rules}))}catch(e){}
 }
 function rebuild(){makeMats(STY());buildWilds();buildScum();SEEPS.forEach(sp=>{if(!sp.sealed){scene.remove(sp.obj);makeSeep(sp)}});items.forEach(it=>{dropProp(it);makeProp(it)});animals.forEach(a=>{scene.remove(a.obj);makeAnimal(a)});birds.forEach(b=>{const p=b.obj.position.clone();scene.remove(b.obj);makeBird(b);b.obj.position.copy(p)});bugs.forEach(b=>{scene.remove(b.obj);makeBug(b)});
   clues.forEach(c=>{c.spk.material=mats.spark;c.hit.material=mats.inv});makeFlies();if(TU.length)buildCover();paintGround()}
@@ -1006,7 +997,6 @@ $('#seedbar').addEventListener('click',e=>{audioInit();const b=e.target.closest(
 $('#timePop').addEventListener('click',e=>{const b=e.target.closest('[data-speed]');if(!b)return;speed=+b.dataset.speed;document.querySelectorAll('[data-speed]').forEach(x=>x.setAttribute('aria-pressed',x===b));closeAll()});
 $('#soundBtn').addEventListener('click',()=>{set.sound=!set.sound;apply();if(set.sound)audioInit()});
 $('#resetBtn').addEventListener('click',()=>{reset();closeAll();toast('The valley is dry and silent again')});
-$('#coachBtn').addEventListener('click',()=>{$('#coach').classList.remove('off');closeAll()});
 $('#demoBtn').addEventListener('click',()=>{KINDS.forEach(k=>giveSeeds(k,5));energy=EMAX;updEnergy();toast('Test boost: seeds and full energy');closeAll()});
 
 /* loop */
