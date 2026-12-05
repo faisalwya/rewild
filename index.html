@@ -93,13 +93,14 @@ html.standalone,html.standalone body{background:var(--bgc,#c6d9cf)}
 #ctxBtns button{height:46px;padding:0 14px;border-radius:23px;background:rgba(127,127,127,.14);font-size:14px}
 #ctxBtns button[aria-pressed=true]{background:var(--accs);color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
 #seedbar[hidden]{display:none}
-#seedbar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:2px;padding:5px}
-.sd{height:54px;min-width:46px;border-radius:27px;display:flex;align-items:center;justify-content:center;padding:0 9px;transition:background .2s,padding .25s}
+#seedbar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:2px;padding:5px;max-width:calc(100% - 20px)}
+.sd{flex:none}.sd[aria-pressed=true]{flex:0 1 auto}.sd span{text-overflow:ellipsis}
+.sd{height:54px;min-width:44px;border-radius:27px;display:flex;align-items:center;justify-content:center;padding:0 7px;transition:background .2s,padding .25s}
 .sd{position:relative}.sd .ct{position:absolute;top:0;right:2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--acc);color:#fff;font-size:13px;line-height:20px;text-align:center;box-shadow:0 0 0 2px var(--card);transition:transform .2s}.sd.empty svg{opacity:.4;filter:grayscale(.6)}.sd.empty .ct{background:#a49a94}.sd .ct.pop{transform:scale(1.35)}
-.sd svg{width:32px;height:32px;flex:none;transition:transform .2s}
-.sd span{max-width:0;overflow:hidden;white-space:nowrap;font-size:15px;transition:max-width .25s,margin .25s}
-.sd[aria-pressed=true]{background:var(--accs);color:var(--acc);padding-right:16px}
-.sd[aria-pressed=true] span{max-width:120px;margin-left:6px}
+.sd svg{width:30px;height:30px;flex:none;transition:transform .2s}
+.sd span{max-width:0;overflow:hidden;white-space:nowrap;font-size:14px;transition:max-width .25s,margin .25s}
+.sd[aria-pressed=true]{background:var(--accs);color:var(--acc);padding-right:13px}
+.sd[aria-pressed=true] span{max-width:120px;margin-left:4px}
 .sd[aria-pressed=true] svg{transform:scale(1.08)}
 #goal{position:absolute;left:14px;right:14px;top:calc(max(14px,env(safe-area-inset-top)) + 58px);display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center;text-align:left;padding:9px 12px 9px 16px;border-radius:20px;z-index:2}
 #goal[hidden]{display:none}#goal span{font-size:15px;font-weight:700}#goal small{grid-column:1;font-size:13px;color:var(--sub);font-weight:500;line-height:1.3;margin-top:2px}#goal svg{grid-row:1/3;grid-column:2;color:var(--acc)}
@@ -227,7 +228,7 @@ let FRUIT=false;
 const STY=()=>Object.assign({fruit:FRUIT},BASE_COL,SEASONS[set.season],SHADES.bands);
 const SEEDS={
  flowers:{name:'Wildflowers',short:'Flowers',r:2.2,svg:'<svg viewBox="0 0 48 48"><path d="M14 44V26M24 44V18M34 44V24M19 44V32M29 44V30" stroke="#74b456" stroke-width="2.5" stroke-linecap="round"/><circle cx="14" cy="25" r="4" fill="#ff9ab8"/><circle cx="24" cy="17" r="4" fill="#fff2a8"/><circle cx="34" cy="23" r="4" fill="#b9a6ff"/><circle cx="19" cy="31" r="3.5" fill="#ffffff"/><circle cx="29" cy="29" r="3.5" fill="#ff9ab8"/></svg>'},
- bush:{name:'Berry bush',r:2,svg:'<svg viewBox="0 0 48 48"><ellipse cx="24" cy="42" rx="17" ry="3.5" fill="rgba(0,0,0,.15)"/><circle cx="15" cy="32" r="9" fill="#4f9a52"/><circle cx="33" cy="32" r="9" fill="#4f9a52"/><circle cx="24" cy="25" r="11" fill="#5ea85c"/><circle cx="18" cy="24" r="2.4" fill="#d6455a"/><circle cx="28" cy="20" r="2.4" fill="#d6455a"/><circle cx="31" cy="30" r="2.4" fill="#d6455a"/></svg>'},
+ bush:{name:'Berry bush',short:'Bush',r:2,svg:'<svg viewBox="0 0 48 48"><ellipse cx="24" cy="42" rx="17" ry="3.5" fill="rgba(0,0,0,.15)"/><circle cx="15" cy="32" r="9" fill="#4f9a52"/><circle cx="33" cy="32" r="9" fill="#4f9a52"/><circle cx="24" cy="25" r="11" fill="#5ea85c"/><circle cx="18" cy="24" r="2.4" fill="#d6455a"/><circle cx="28" cy="20" r="2.4" fill="#d6455a"/><circle cx="31" cy="30" r="2.4" fill="#d6455a"/></svg>'},
  oak:{name:'Oak',r:3,svg:'<svg viewBox="0 0 48 48"><path d="M24 44V26" stroke="#8a6a4a" stroke-width="5" stroke-linecap="round"/><circle cx="15" cy="21" r="9" fill="#4a9548"/><circle cx="33" cy="21" r="9" fill="#4a9548"/><circle cx="24" cy="14" r="11" fill="#5aa64e"/><circle cx="20" cy="11" r="3.5" fill="#8cc866"/></svg>'},
  pine:{name:'Pine',r:2.6,svg:'<svg viewBox="0 0 48 48"><path d="M24 45V36" stroke="#8a6a4a" stroke-width="5" stroke-linecap="round"/><path d="M10 38 24 22 38 38Z" fill="#356f4a"/><path d="M13 29 24 14 35 29Z" fill="#3f7f58"/><path d="M16 20 24 5 32 20Z" fill="#4a8f62"/></svg>'},
  reed:{name:'Reeds',r:1.2,svg:'<svg viewBox="0 0 48 48"><path d="M4 42h40" stroke="#6cb9d2" stroke-width="3" stroke-linecap="round"/><path d="M16 42Q15 26 12 12M24 42Q24 22 25 7M32 42Q33 27 36 14" stroke="#7aa850" stroke-width="2.6" fill="none" stroke-linecap="round"/><rect x="10" y="13" width="4.5" height="10" rx="2.2" fill="#8a5a3a"/><rect x="22.8" y="8" width="4.5" height="11" rx="2.2" fill="#8a5a3a"/><rect x="33.5" y="15" width="4.5" height="9" rx="2.2" fill="#8a5a3a"/></svg>'},
