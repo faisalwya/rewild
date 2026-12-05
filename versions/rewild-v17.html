@@ -8,7 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Rewild">
 <meta name="theme-color" content="#c6d9cf">
-<script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone')</script>
+<script>/* Home Screen app: iOS sizes the page as if the status bar still took space, leaving a gap at the bottom. Use the full screen height instead. */
+if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){const r=document.documentElement;r.classList.add('standalone');r.style.setProperty('--fullH',Math.max(screen.height,innerHeight)+'px')}</script>
 <title>Rewild Prototype v17</title>
 <script>
 /* Shows JavaScript errors on screen: there is no console on an iPhone Home Screen app. Tap to dismiss. */
@@ -42,6 +43,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 
 <style>
 html.standalone,html.standalone body{background:var(--bgc,#c6d9cf)}
+html.standalone #app{bottom:auto;height:var(--fullH,100vh)}
 #app{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100vw,calc(100vh*.6));overflow:hidden;background:var(--bgc)}
 #app>canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none}
 #top{position:absolute;left:0;right:0;top:0;padding:max(14px,env(safe-area-inset-top)) 14px 0;display:flex;align-items:center;gap:8px}
