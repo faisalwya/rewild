@@ -7,7 +7,7 @@ Portrait, mobile-first, soft clay 3D (three.js r128, kept in `vendor/` so it wor
 ## Play
 
 - Latest: `index.html` (served by GitHub Pages)
-- Every earlier prototype is kept in `versions/` (`rewild-v01.html` to `rewild-v16.html`)
+- Every earlier prototype is kept in `versions/` (`rewild-v01.html` to `rewild-v17.html`)
 
 ## Working on it
 
@@ -16,9 +16,9 @@ Portrait, mobile-first, soft clay 3D (three.js r128, kept in `vendor/` so it wor
 - **Before pushing**, run `node tools/check.js`. It loads `index.html` and every page in `versions/`, and reports JavaScript errors, broken version links, time jumps after backgrounding and energy over its cap. It needs Playwright once: `npm i --no-save playwright && npx playwright install chromium`.
 - **New version:** bump `VERSION` and `VERSION_NOTE` at the top of the script (title, lab label, settings key and "Open vNN" links follow), then run `sh tools/snapshot.sh` to save `versions/rewild-vNN.html`.
 
-## Current state (v16)
+## Current state (v17)
 
-- Tools: Plant (6 seeds), Shovel (dig and raise), Clean (net), Stones (pick up rocks, seal seeps, riffles, piles)
+- Tools: Plant (6 seeds), Shovel (dig and raise; turns up rocks), Clean (net), Hands (carry one rock or log at a time: seal seeps, riffles, piles; fell dead trees, dig out stumps)
 - Polluted river with three sludge seeps, downstream flow, reeds and riffles that filter
 - 11 species in tiers (Easy to Rare), clues, a field journal, gifts on settling
 - Morning seed gathering, daily energy, pouch limits; Normal and Sandbox rules in the lab panel
@@ -29,4 +29,4 @@ Portrait, mobile-first, soft clay 3D (three.js r128, kept in `vendor/` so it wor
 
 Game progress is not saved yet; a reload starts a fresh valley.
 
-Open design topics: species comfort and habitat loss, beaver dam placement and flooding, habitat types, animal models and movement, a Hands tool replacing Stones.
+Open design topics: species comfort and habitat loss, beaver dam placement and flooding, habitat types, animal models and movement.

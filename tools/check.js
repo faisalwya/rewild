@@ -43,7 +43,7 @@ const pages = ['index.html', ...fs.readdirSync(path.join(root, 'versions')).filt
       const r = await page.evaluate(async () => {
         const w = window.__rw, out = [];
         if (!w) return ['window.__rw missing'];
-        w.plant(0, 8, 'oak', 'instant');
+        for (let z = 8; z < 16 && !w.items.some(i => i.kind === 'oak'); z += 0.7) w.plant(0, z, 'oak', 'instant');
         const oak = w.items.find(i => i.kind === 'oak');
         const raf = window.requestAnimationFrame;
         window.requestAnimationFrame = cb => raf(t => cb(t + 600000)); // pretend the app was away for 10 minutes
@@ -51,6 +51,18 @@ const pages = ['index.html', ...fs.readdirSync(path.join(root, 'versions')).filt
         window.requestAnimationFrame = raf;
         if (oak.age > 5) out.push('time jumped after the app was in the background: oak age ' + oak.age.toFixed(0));
         if (w.energy > w.TUNE.energyMax) out.push('energy above its cap: ' + w.energy);
+        // Hands: carry rocks one at a time to the first seep until it is sealed; planting on a log is refused
+        const seep = w.SEEPS[0];
+        for (let k = 0; k < w.TUNE.hands.sealStones; k++) {
+          const rock = w.items.find(i => i.kind === 'rock');
+          w.handsTap(rock.x, rock.z);
+          if (!w.held || w.held.kind !== 'rock') { out.push('Hands did not pick up a rock'); break; }
+          w.handsTap(seep.x, seep.z);
+        }
+        if (!seep.sealed) out.push('seep not sealed after ' + w.TUNE.hands.sealStones + ' stones');
+        if (w.held) out.push('still holding something after sealing');
+        const log = w.items.find(i => i.kind === 'log');
+        if (w.plant(log.x, log.z, 'flowers', 'user').ok) out.push('planting on a log should be refused');
         return out;
       });
       errs.push(...r);

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Rewild">
 <meta name="theme-color" content="#c6d9cf">
 <script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){document.querySelector('meta[name=viewport]').content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';document.documentElement.classList.add('standalone')}</script>
-<title>Rewild Prototype v16</title>
+<title>Rewild Prototype v17</title>
 <script>
 /* Shows JavaScript errors on screen: there is no console on an iPhone Home Screen app. Tap to dismiss. */
 (function(){var n=0,last='';function show(m){if(m===last||n>=5)return;last=m;n++;var d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));z-index:99;padding:10px 12px;border-radius:14px;background:#3a2c3c;color:#fff;font:500 13px/1.35 system-ui,sans-serif;white-space:pre-wrap;-webkit-user-select:text;user-select:text';d.onclick=function(){d.remove();n=0;last=''};(document.body||document.documentElement).appendChild(d)}d.textContent+=(d.textContent?'\n':'')+m}
@@ -121,7 +121,7 @@ html.standalone,html.standalone body{background:var(--bgc,#c6d9cf)}
   <button data-tool="plant" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12c0-4-3-6-7-6 0 4 3 6 7 6Z"/><path d="M12 14c0-4 3-7 7-7 0 4-3 7-7 7Z"/></svg><span>Plant</span></button>
   <button data-tool="dig" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M14 4l6 6"/><path d="M17 7 9 15"/><path d="M9 15l-4 4a2 2 0 0 0 0-3l-1-1 3-3 2 3Z" fill="currentColor"/></svg><span>Shovel</span></button>
   <button data-tool="clean" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 14c2-2 4-2 6 0s4 2 6 0 4-2 4-2"/><path d="M4 19c2-2 4-2 6 0s4 2 6 0 4-2 4-2"/><path d="M15 3l-4 7"/><circle cx="16" cy="3.5" r="1.5"/></svg><span>Clean</span></button>
-  <button data-tool="stone" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 18c0-4 3-7 7-7s6 3 6 7Z" fill="currentColor" stroke="none" opacity=".85"/><path d="M12 18c0-3 2-5 5-5s4 2 4 5Z" fill="currentColor" stroke="none"/></svg><span>Stones</span></button>
+  <button data-tool="hands" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6 7-2.5 0-4-1.5-5.5-4L4 12.5a1.5 1.5 0 0 1 2.5-1.5L8 13"/></svg><span>Hands</span></button>
 </div>
 <div id="seedbar" class="card" role="toolbar" aria-label="Seeds"></div>
 <div id="ctx" class="card" hidden><div id="ctxTxt"></div><div id="ctxBtns"></div></div>
@@ -181,7 +181,7 @@ html.standalone,html.standalone body{background:var(--bgc,#c6d9cf)}
 <div id="journal" class="card" role="dialog" aria-label="Field journal"><div id="jIn"><h2>Field journal</h2><p class="jsum" id="jsum"></p><div class="heads" id="jheads"></div><div class="grid" id="jgrid"></div><div class="detail" id="jlist"></div></div></div>
 <div id="sheet" class="card" role="dialog" aria-label="Prototype lab"><div id="sheetIn">
   <h2>Prototype lab <small id="verTxt"></small></h2>
-  <p>The river is polluted. Seal the sludge seeps with stones, clear the water, and let reeds filter it. Reshape the land with the shovel: dig channels to bring water to dry ground, raise banks. Every action uses energy, which returns at dawn with a few seeds. Wildlife comes in tiers, Easy to Rare.</p>
+  <p>The river is polluted. Carry stones to seal the sludge seeps, clear the water, and let reeds filter it. Reshape the land with the shovel: dig channels to bring water to dry ground, raise banks. Every action uses energy, which returns at dawn with a few seeds. Wildlife comes in tiers, Easy to Rare.</p>
   <div id="groups"></div>
   <div class="act"><button id="soundBtn" aria-pressed="true">Sound on</button><button id="demoBtn">Test boost</button><button id="resetBtn">Reset valley</button><button id="coachBtn">Show tips again</button></div>
 </div></div>
@@ -193,7 +193,7 @@ html.standalone,html.standalone body{background:var(--bgc,#c6d9cf)}
 {
 const $=s=>document.querySelector(s),app=$('#app'),TAU=Math.PI*2;
 /* VERSION: bump this when starting a new prototype, then run tools/snapshot.sh to keep a copy in versions/ */
-const VERSION=16,VERSION_NOTE='tuning block, error overlay, offline three.js',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-'+VTAG;
+const VERSION=17,VERSION_NOTE='Hands tool replaces Stones',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-'+VTAG;
 /* TUNE: the balance numbers in one place. Times are in game seconds (one day is TUNE.dayLength). */
 const TUNE={
  dayLength:120,          // seconds for a full day and night at Play speed
@@ -201,8 +201,8 @@ const TUNE={
                          // Stops progress from jumping after the app was in the background. Offline growth may become
                          // a feature later; if so, replace this cap with a deliberate catch-up instead of raising it.
  energyMax:60,
- cost:{plant:1,dig:1,raise:1,clean:1,seal:3,pickRock:1,pile:2,riffle:2},  // energy per action
- stones:{start:2,cap:12,seal:3,pile:2,riffle:2,perRock:2,digsPerStone:6},
+ cost:{plant:1,dig:1,raise:1,clean:1,pick:1,place:1,clear:1},  // energy per action; Hands: pick up, set down, fell or dig out
+ hands:{sealStones:3,digsPerRock:6},  // stones to seal a seep (carried one at a time); shovel strokes per rock turned up
  startPouch:{reed:3,flowers:5,bush:1,oak:1,pine:0,willow:0},
  pouchCap:{reed:5,flowers:6,bush:4,oak:2,pine:2,willow:2},
  lifeRate:.28,           // how fast ground greens towards its target
@@ -523,7 +523,7 @@ function spread(x,z,kind){
 }
 function ripple(x,z,R,ok){const m=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:ok?STY().lush:0xffffff,transparent:true,depthWrite:false}));m.position.set(x,Math.max(H(x,z),.03)+.06,z);scene.add(m);fx.push({m,t:0,R,ok})}
 function free(x,z,dmin){return H(x,z)>.16&&items.every(i=>Math.hypot(i.x-x,i.z-z)>dmin)}
-const CLEAR={dead:'The dead tree makes way',stump:'The old stump makes way',log:'The old log makes way'};
+const DEBRIS_NAME={dead:'A dead tree',stump:'An old stump',log:'An old log',rock:'A rock'};
 function moisture(x,z,kind){const l=lifeAt(x,z);if(kind==='willow')return nearWater(x,z,2.4)?1:l*.4;return Math.max(l,nearWater(x,z,2.4)?.55:0)}
 function plant(x,z,kind,mode){
   if(mode==='user'&&R_('seeds')&&!(pouch[kind]>0))return {msg:NOSEED[kind]};
@@ -531,17 +531,15 @@ function plant(x,z,kind,mode){
   if(kind==='reed'&&mode==='user'){const h=H(x,z);if(h>.32)return {msg:'Reeds need wet feet: plant them at the water\'s edge or in the shallows.'};if(h<-.4)return {msg:'Too deep for reeds. Try the shallows.'}}
   else if(H(x,z)<.1)return {msg:'That is water. Try the bank beside it.'};
   const near=items.filter(i=>Math.hypot(i.x-x,i.z-z)<.65);
-  if(near.some(i=>!CLEAR[i.kind]))return {msg:'A little too crowded here'};
-  if(mode==='gift'&&near.length)return {msg:'skip'};
+  if(near.length){if(mode==='gift')return {msg:'skip'};const d=near.find(i=>DEBRIS_NAME[i.kind]);return {msg:d?DEBRIS_NAME[d.kind]+' is in the way. Clear it with Hands.':'A little too crowded here'}}
   let gm=1,note='';
   if(mode==='user'){const m=moisture(x,z,kind);
     if(kind!=='reed'&&m<.2){if(Math.random()<(S.lizard&&S.lizard.stage===3&&items.some(i=>i.kind==='pile'&&Math.hypot(i.x-x,i.z-z)<5)?TUNE.dryFailNearPile:TUNE.dryFail)){if(R_('seeds')){pouch[kind]--;updSeeds(kind)}return {msg:kind==='willow'?'The cutting dried out. Willows need to be right by the water.':'The seed dried out. Plant closer to green ground or water.',dry:1}}gm=TUNE.dryGrow;note='It took, but the dry soil will slow it down.'}
     else if(m<.45){gm=.7}
     if(R_('seeds')){pouch[kind]--;updSeeds(kind)}}
-  near.forEach(i=>{dropProp(i);items.splice(items.indexOf(i),1)});
   const it={kind,x,z,s:.85+Math.random()*.35,rot:Math.random()*TAU,seed:Math.random()*1e9|0,g:mode==='instant'?1:0,gm,age:0};items.push(it);makeProp(it);
   const R=spread(x,z,kind)*(gm<1?.75:1);if(mode!=='instant')ripple(x,z,mode==='gift'?R*.6:R,true);
-  return {ok:true,msg:near.length?CLEAR[near[0].kind]:note};
+  return {ok:true,msg:note};
 }
 function updSeeds(pulse){document.querySelectorAll('[data-seed]').forEach(b=>{const k=b.dataset.seed,n=pouch[k]||0,lim=R_('seeds');b.classList.toggle('empty',lim&&!n);const ct=b.querySelector('.ct');ct.textContent=lim?n:'∞';if(pulse===k){ct.classList.add('pop');setTimeout(()=>ct.classList.remove('pop'),220)}})}
 function giveSeeds(k,n){const before=pouch[k]||0;pouch[k]=Math.min(CAP[k],before+n);updSeeds(k);return pouch[k]-before}
@@ -592,9 +590,13 @@ function updScum(){if(!scum||!WAT.length)return;const sl=scum.userData.slots;sl.
 const EMAX=TUNE.energyMax;let energy=EMAX;
 function updEnergy(){$('#enN').textContent=R_('energy')?energy:'∞';}
 function spend(n){if(!R_('energy'))return true;if(energy<n){const p=$('#enPill');p.classList.remove('low');void p.offsetWidth;p.classList.add('low');toast('You are out of energy. It returns at dawn.');return false}energy-=n;updEnergy();return true}
-/* stones */
-let stones=TUNE.stones.start;const SCAP=TUNE.stones.cap;
-function giveStones(n){stones=Math.min(SCAP,stones+n);updCtx()}
+/* hands: carry one thing at a time */
+let held=null,rockHint=0;  // held: {kind:'rock'|'log', it: the item picked up, so 'Put back' can restore it}
+const REACH={rock:.9,pile:.8,riffle:.8,log:.9,dead:1,stump:.9};
+function removeItem(it){dropProp(it);items.splice(items.indexOf(it),1)}
+function addItem(o){const it=Object.assign({s:.9+Math.random()*.2,rot:Math.random()*TAU,seed:Math.random()*1e9|0,g:0,age:0},o);items.push(it);makeProp(it);return it}
+function turnUpRock(x,z){for(let k=0;k<8;k++){const a=Math.random()*TAU,d=1+Math.random()*.6,nx=x+Math.cos(a)*d,nz=z+Math.sin(a)*d;
+  if(inPlay(nx,nz,.5)&&H(nx,nz)>.16&&!items.some(i=>Math.hypot(i.x-nx,i.z-nz)<.7)){addItem({kind:'rock',x:nx,z:nz});if(!rockHint){rockHint=1;toast('The shovel turned up a rock. Carry it with Hands.')}return}}}
 /* shovel */
 let digVol=0,terrDirty=0,dirtyBox=null;
 function sculpt(x,z,amt,r){const W=NX+1,ci=Math.round((x+FW/2)/FW*NX),cj=Math.round((z+FD/2)/FD*NZ),rc=Math.ceil(r/(FW/NX))+1;
@@ -613,22 +615,43 @@ function brush(x,z,first){showCursor(x,z);
   if(lastBrush&&!first&&Math.hypot(x-lastBrush[0],z-lastBrush[1])<.45)return;lastBrush=[x,z];
   if(set.tool==='dig'){const raise=set.dig==='raise';if(raise&&R_('stones')&&digVol<1){if(first)toast('Raising ground uses soil you have dug up. Dig somewhere first.');return}if(!spend(raise?TUNE.cost.raise:TUNE.cost.dig))return;
     if(raise){sculpt(x,z,.24,1.2);digVol-=1}
-    else{sculpt(x,z,-.28,1.15);digVol+=1;if(digVol%TUNE.stones.digsPerStone===0)giveStones(1)}
+    else{sculpt(x,z,-.28,1.15);digVol+=1;if(digVol%TUNE.hands.digsPerRock===0)turnUpRock(x,z)}
     dustPuff(x,z,raise);}
   else if(set.tool==='clean'){let any=0;for(const i of WAT){const d=Math.hypot(VX[i]-x,VZ[i]-z);if(d<1.6){Q[i]=Math.min(1,Q[i]+TUNE.water.net*(1-d/1.6)+.08);any=1}}
     if(!any){if(first)toast('Drag the net along the river itself to clear the sludge.');return}if(!spend(TUNE.cost.clean))return;splash(x,z);if(!cleanHint){cleanHint=1;toast(SEEPS.some(s=>!s.sealed)?'Clearing! Water from an unsealed seep upstream will muddy it again.':'Clearing! Keep sweeping the murky stretches.')}}
 }
-function stoneTap(x,z){
+function handsTap(x,z){
+  const conjure=!R_('stones');  // sandbox: a stone appears whenever one is needed
   const sp=SEEPS.find(s=>!s.sealed&&Math.hypot(s.x-x,s.z-z)<1.6);
-  if(sp){const n=TUNE.stones.seal;if(R_('stones')&&stones<n)return toast(`Sealing a seep takes ${n} stones. Tap rocks to pick them up, or dig for more.`);if(!spend(TUNE.cost.seal))return;if(R_('stones'))stones-=n;sealSeep(sp);updCtx();return}
-  const rock=items.filter(i=>i.kind==='rock'&&Math.hypot(i.x-x,i.z-z)<.9).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
-  if(rock){if(stones>=SCAP)return toast(`Your arms are full: ${SCAP} stones at most.`);if(!spend(TUNE.cost.pickRock))return;dropProp(rock);items.splice(items.indexOf(rock),1);giveStones(TUNE.stones.perRock);ripple(x,z,.8,true);toast(`+${TUNE.stones.perRock} stones`);audioPip();return}
+  if(sp){const need=TUNE.hands.sealStones;
+    if(!(held&&held.kind==='rock')&&!conjure)return toast(held?'A log will not seal a seep. Bring stones.':`Seal the seep with stones: carry ${need} rocks here, one at a time.`);
+    if(!spend(TUNE.cost.place))return;held=null;sp.stones=(sp.stones||0)+1;ripple(sp.x,sp.z,1,true);
+    if(sp.stones>=need)sealSeep(sp);else{toast(`A stone in the seep: ${sp.stones} of ${need}.`);audioPip()}
+    updCtx();return}
+  if(held||conjure&&!pickable(x,z))return placeHeld(x,z,conjure);
+  const it=pickable(x,z);
+  if(!it)return toast('Nothing to pick up here. Tap a rock, a log, a stump or a dead tree.');
+  if(it.kind==='dead'){if(!spend(TUNE.cost.clear))return;it.kind='log';it.cache=false;dropProp(it);makeProp(it);ripple(it.x,it.z,1,true);toast('The dead tree comes down. Its log can be carried.');return}
+  if(it.kind==='stump'){
+    if(it.cache&&lifeAt(it.x,it.z)<=.5)return toast('The roots hold fast in the dry soil. Something seems buried here: green the land around it first.');
+    if(!spend(TUNE.cost.clear))return;removeItem(it);ripple(it.x,it.z,.8,true);if(it.cache)openCache(it);else toast('The old stump comes out.');return}
+  if(!spend(TUNE.cost.pick))return;removeItem(it);held={kind:it.kind==='log'?'log':'rock',it};
+  toast(it.kind==='log'?'You lift the old log. Set it down on open land.':it.kind==='rock'?'You pick up a stone. Tap a seep, the water or open land to set it down.':'You take the stone back.');
+  if(it.kind==='log'&&it.cache&&lifeAt(it.x,it.z)>.5)openCache(it);
+  audioPip();updCtx();
+}
+function pickable(x,z){let best=null,bd=1e9;for(const i of items){const r=REACH[i.kind];if(!r)continue;const d=Math.hypot(i.x-x,i.z-z);if(d<r&&d<bd){bd=d;best=i}}return best}
+function placeHeld(x,z,conjure){
   if(!inPlay(x,z,.5))return toast('That land is beyond the valley for now');
-  if(items.some(i=>Math.hypot(i.x-x,i.z-z)<.7&&!CLEAR[i.kind]))return toast('A little too crowded here');
-  const inWater=H(x,z)<.02,need=inWater?TUNE.stones.riffle:TUNE.stones.pile;if(R_('stones')&&stones<need)return toast((inWater?'A riffle':'A stone pile')+` takes ${need} stones. Tap a rock to pick it up.`);if(!spend(inWater?TUNE.cost.riffle:TUNE.cost.pile))return;if(R_('stones'))stones-=need;updCtx();
-  const it={kind:inWater?'riffle':'pile',x,z,s:.9+Math.random()*.2,rot:Math.random()*TAU,seed:Math.random()*1e9|0,g:0,age:0};items.push(it);makeProp(it);ripple(x,z,1,true);
+  if(items.some(i=>Math.hypot(i.x-x,i.z-z)<.7))return toast('A little too crowded here');
+  const inWater=H(x,z)<.02,kind=held?held.kind:'rock';
+  if(kind==='log'){if(inWater)return toast('The log would float away. Set it down on land.');if(!spend(TUNE.cost.place))return;
+    const it=held.it;held=null;Object.assign(it,{x,z,rot:Math.random()*TAU});items.push(it);makeProp(it);ripple(x,z,1,true);
+    toast(lifeAt(x,z)>.55?'The log settles into the green.':'You set the log down.');updCtx();return}
+  if(!spend(TUNE.cost.place))return;held=null;addItem({kind:inWater?'riffle':'pile',x,z});ripple(x,z,1,true);updCtx();
   toast(inWater?'A riffle: the water tumbles over the stones and clears downstream.':'A stone pile: warm, sheltered and good for small creatures.')
 }
+function putBack(){if(!held)return;const it=held.it;held=null;items.push(it);makeProp(it);ripple(it.x,it.z,.8,true);updCtx()}
 function sealSeep(sp){sp.sealed=true;scene.remove(sp.obj);const it={kind:'seal',x:sp.x,z:sp.z,s:1,rot:Math.random()*TAU,seed:5,g:0,age:0};items.push(it);makeProp(it);ripple(sp.x,sp.z,2,true);
   const left=SEEPS.filter(s=>!s.sealed).length;toast(left?'Seep sealed. '+left+' still leaking somewhere in the valley.':'Every seep is sealed. The river can heal now.');audioPip();coachDone()}
 const puffs=[];
@@ -640,14 +663,15 @@ for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.t+=rdt*2.2;if(p.ring){p.m.
 /* tool ui */
 const TOOLHELP={dig:()=>`<b>Shovel.</b> Drag to ${set.dig==='raise'?'raise ground (uses dug soil)':'dig. Channels from the river fill with water'}. Two fingers to move.`,
   clean:()=>`<b>Net.</b> Drag over murky water to clear sludge. Seal the seeps first or it returns.`,
-  stone:()=>`<b>${R_('stones')?stones:'Unlimited'} stones.</b> Tap a rock to pick it up. Tap a seep (${TUNE.stones.seal}), water for a riffle (${TUNE.stones.riffle}), or land for a pile (${TUNE.stones.pile}).`};
+  hands:()=>held?`<b>Carrying ${held.kind==='log'?'an old log':'a stone'}.</b> `+(held.kind==='log'?'Tap open land to set it down.':'Tap a seep to help seal it, water for a riffle, or land for a stone pile.')
+    :`<b>Hands.</b> Tap a rock or log to carry it, a dead tree to fell it, a stump to dig it out.`};
 function updCtx(){const t=set.tool;$('#seedbar').hidden=t!=='plant';$('#ctx').hidden=t==='plant';document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
-  if(t==='plant')return;$('#ctxTxt').innerHTML=TOOLHELP[t]();$('#ctxBtns').innerHTML=t==='dig'?['dig','raise'].map(m=>`<button data-dig="${m}" aria-pressed="${set.dig===m}">${m==='dig'?'Dig':'Raise'}</button>`).join(''):''}
+  if(t==='plant')return;$('#ctxTxt').innerHTML=TOOLHELP[t]();$('#ctxBtns').innerHTML=t==='dig'?['dig','raise'].map(m=>`<button data-dig="${m}" aria-pressed="${set.dig===m}">${m==='dig'?'Dig':'Raise'}</button>`).join(''):t==='hands'&&held?'<button data-put>Put back</button>':''}
 /* goals: what to do next */
 let goalNow=null;
 function nextGoal(){
   const left=SEEPS.filter(s=>!s.sealed);
-  if(left.length){const s=left.sort((a,b)=>a.z-b.z)[0];return {t:`Seal the sludge seeps (${3-left.length} of 3)`,sub:R_('stones')&&stones<TUNE.stones.seal?`Stones tool: tap rocks to collect stones (${stones} of ${TUNE.stones.seal}), then tap the seep marked with a warning drop.`:'Stones tool: tap the seep marked with a warning drop to seal it.',x:s.x,z:s.z}}
+  if(left.length){const s=left.sort((a,b)=>a.z-b.z)[0],n=TUNE.hands.sealStones;return {t:`Seal the sludge seeps (${3-left.length} of 3)`,sub:held&&held.kind==='rock'?`Carry the stone to the seep marked with a warning drop (${s.stones||0} of ${n} in).`:`Hands tool: pick up a rock and carry it to the seep marked with a warning drop (${s.stones||0} of ${n} stones in).`,x:s.x,z:s.z}}
   if(wqAvg<.5){let bi=-1,bq=2;for(let k=0;k<WAT.length;k+=3){const i=WAT[k];if(IN[i]&&Q[i]<bq){bq=Q[i];bi=i}}return {t:`Clean the river (${Math.round(wqAvg*100)}% of 50%)`,sub:'Clean tool: drag along the murky water. Reeds at the edge and riffles keep it clearing.',x:bi>=0?VX[bi]:0,z:bi>=0?VZ[bi]:0}}
   if(S.worm.stage<3){const i=pick(bankIdx);return {t:'Green the riverbanks',sub:'Plant along the cleaner water. Earthworms are close.',x:i!=null?VX[i]:0,z:i!=null?VZ[i]:0}}
   return null;
@@ -656,7 +680,7 @@ function updGoal(){const g=nextGoal(),el=$('#goal');if(!g){el.hidden=true;goalNo
   if(!goalNow||goalNow.t.split('(')[0]!==g.t.split('(')[0]){el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse')}
   goalNow=g;el.hidden=false;$('#goalTxt').textContent=g.t;$('#goalSub').textContent=g.sub}
 $('#goal').addEventListener('click',()=>{if(!goalNow)return;closeAll();tgtT.set(Math.max(-PW/2+3,Math.min(PW/2-3,goalNow.x)),0,Math.max(-PD/2+3,Math.min(PD/2-1,goalNow.z+2.5)));zoomT=Math.min(zoomT,1);
-  if(goalNow.t.startsWith('Seal')&&set.tool!=='stone'){set.tool='stone';updCtx()}else if(goalNow.t.startsWith('Clean')&&set.tool!=='clean'){set.tool='clean';updCtx()}});
+  if(goalNow.t.startsWith('Seal')&&set.tool!=='hands'){set.tool='hands';updCtx()}else if(goalNow.t.startsWith('Clean')&&set.tool!=='clean'){set.tool='clean';updCtx()}});
 /* species, clues and gifts */
 const pick=(arr,x,z,range,tries=40)=>{for(let k=0;k<tries&&arr.length;k++){const i=arr[Math.floor(Math.random()*arr.length)];if(range==null||Math.hypot(VX[i]-x,VZ[i]-z)<range)return i}return null};
 const rand=a=>a[Math.floor(Math.random()*a.length)];
@@ -884,12 +908,12 @@ cvs.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p||!ges
   else if(ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;if(gesture.pd)zoomT=Math.max(.5,Math.min(1.4,zoomT*gesture.pd/d));gesture.pd=d;if(gesture.mx!=null)panBy(mx-gesture.mx,my-gesture.my);gesture.mx=mx;gesture.my=my}});
 const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
   if(gesture&&!gesture.multi&&!gesture.closed&&!gesture.painting&&gesture.moved<=8&&ptrs.size===0&&e.type==='pointerup'){const r=cvs.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
-    const ch=ray.intersectObjects(tapHits().concat(set.tool==='stone'?SEEPS.filter(s=>!s.sealed).map(s=>s.hit):[]))[0],ud=ch&&ch.object.userData;
-    if(ud&&ud.sp){openJournal(ud.sp)}else if(ud&&ud.seep){stoneTap(ud.seep.x,ud.seep.z)}
+    const ch=ray.intersectObjects(tapHits().concat(set.tool==='hands'?SEEPS.filter(s=>!s.sealed).map(s=>s.hit):[]))[0],ud=ch&&ch.object.userData;
+    if(ud&&ud.sp){openJournal(ud.sp)}else if(ud&&ud.seep){handsTap(ud.seep.x,ud.seep.z)}
     else{const hit=ray.intersectObject(ground)[0];
       if(hit){const x=hit.point.x,z=hit.point.z;
-        if(set.tool==='stone')stoneTap(x,z);
-        else if(set.tool==='plant'){const sp=SEEPS.find(s=>!s.sealed&&Math.hypot(s.x-x,s.z-z)<1.4);if(sp)toast('A sludge seep. Seal it with stones: pick the Stones tool.');
+        if(set.tool==='hands')handsTap(x,z);
+        else if(set.tool==='plant'){const sp=SEEPS.find(s=>!s.sealed&&Math.hypot(s.x-x,s.z-z)<1.4);if(sp)toast('A sludge seep. Seal it with stones: pick the Hands tool.');
           else if(spend(TUNE.cost.plant)){const res=plant(x,z,set.seed,'user');if(!res.ok){if(!res.dry&&R_('energy')){energy+=TUNE.cost.plant;updEnergy()}ripple(x,z,.6,false)}else coachDone();if(res.msg)toast(res.msg)}}
         else{lastBrush=null;brush(x,z,true);settleTerrain();hideCursor()}}}}
   if(!ptrs.size){if(gesture&&gesture.painting)settleTerrain();hideCursor();gesture=null}};
@@ -962,7 +986,7 @@ function reset(){
   items=[];animals=[];birds=[];bugs=[];day=1;phase=.86;growMul=1;FRUIT=false;gatherDay=1;pouch={...START_POUCH};giftT={};firstClue=true;SPECIES.forEach(s=>S[s.id]={stage:0,t:0});
   if(DAM){DAM.depth=0;for(let i=0;i<NV;i++){if(Math.abs(VX[i]-DAM.x)>7||Math.abs(VZ[i]-DAM.z)>7)continue;const h=(()=>{const d=DAM;DAM=null;const v=H0(VX[i],VZ[i])+EDIT[i];DAM=d;return v})();VH[i]=h;gp.setY(i,h)}DAM=null;gp.needsUpdate=true;gGeo.computeVertexNormals();indexWater()}
   let edited=false;for(let i=0;i<NV;i++)if(EDIT[i]){edited=true;EDIT[i]=0;VH[i]=H0(VX[i],VZ[i]);gp.setY(i,VH[i])}if(edited){gp.needsUpdate=true;gGeo.computeVertexNormals();gGeo.computeBoundingSphere();gGeo.computeBoundingBox()}
-  indexWater();initWater();stones=TUNE.stones.start;energy=EMAX;digVol=0;updEnergy();
+  indexWater();initWater();held=null;energy=EMAX;digVol=0;updEnergy();
   for(let i=0;i<NV;i++){const o=outD(VX[i],VZ[i]);TG[i]=.03+.5*sm((o-2)/12);if(VH[i]>.05&&VH[i]<.28)TG[i]=Math.max(TG[i],.22)}
   const r=rng(42);
   for(const [k,n,d] of [['dead',44,.9],['stump',26,.9],['log',16,1.1],['rock',64,.7]]){let c=0;for(let a=0;a<500&&c<n;a++){const x=(r()-.5)*(PW-2),z=(r()-.5)*(PD-2);if(free(x,z,d)){const it={kind:k,x,z,s:.8+r()*.5,rot:r()*TAU,seed:r()*1e9|0,g:1,cache:(k==='stump'||k==='log')&&r()<.25};items.push(it);makeProp(it);c++}}}
@@ -977,13 +1001,13 @@ $('#groups').addEventListener('click',e=>{const p=e.target.closest('[data-preset
   if(b){set[b.dataset.k]=b.dataset.v;apply()}});
 $('#wqPill').addEventListener('click',()=>$('#goal').click());
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(!b)return;audioInit();closeAll();hideCursor();set.tool=b.dataset.tool;updCtx()});
-$('#ctxBtns').addEventListener('click',e=>{const b=e.target.closest('[data-dig]');if(!b)return;set.dig=b.dataset.dig;updCtx()});
+$('#ctxBtns').addEventListener('click',e=>{if(e.target.closest('[data-put]'))return putBack();const b=e.target.closest('[data-dig]');if(!b)return;set.dig=b.dataset.dig;updCtx()});
 $('#seedbar').addEventListener('click',e=>{audioInit();const b=e.target.closest('[data-seed]');if(!b)return;closeAll();set.seed=b.dataset.seed;apply()});
 $('#timePop').addEventListener('click',e=>{const b=e.target.closest('[data-speed]');if(!b)return;speed=+b.dataset.speed;document.querySelectorAll('[data-speed]').forEach(x=>x.setAttribute('aria-pressed',x===b));closeAll()});
 $('#soundBtn').addEventListener('click',()=>{set.sound=!set.sound;apply();if(set.sound)audioInit()});
 $('#resetBtn').addEventListener('click',()=>{reset();closeAll();toast('The valley is dry and silent again')});
 $('#coachBtn').addEventListener('click',()=>{$('#coach').classList.remove('off');closeAll()});
-$('#demoBtn').addEventListener('click',()=>{KINDS.forEach(k=>giveSeeds(k,5));giveStones(6);energy=EMAX;updEnergy();toast('Test boost: seeds, 6 stones and full energy');closeAll()});
+$('#demoBtn').addEventListener('click',()=>{KINDS.forEach(k=>giveSeeds(k,5));energy=EMAX;updEnergy();toast('Test boost: seeds and full energy');closeAll()});
 
 /* loop */
 let growT=0,growAcc=0,coverDirty=1,waterT=0,bankT=0,last=performance.now(),hudT=0,coverT=0,paintT=0,lushT=0,lastCen=null,curS=1,curNF=0;
@@ -1033,7 +1057,7 @@ function frame(now){
   }
 }
 addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)});document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault());
-window.__rw={TUNE,get Q(){return Q},get SEEPS(){return SEEPS},stoneTap,brush,settleTerrain,get stones(){return stones},get energy(){return energy},get wq(){return wqAvg},plant,census,S,SPECIES,get pouch(){return pouch},giveSeeds,tickSeeds,openCache,get phase(){return phase},setPhase:v=>phase=v,get items(){return items},get animals(){return animals},get birds(){return birds},get bugs(){return bugs},get DAM(){return DAM},setSpeed:v=>speed=v};
+window.__rw={TUNE,get Q(){return Q},get SEEPS(){return SEEPS},handsTap,putBack,H,brush,settleTerrain,get held(){return held},get energy(){return energy},get wq(){return wqAvg},plant,census,S,SPECIES,get pouch(){return pouch},giveSeeds,tickSeeds,openCache,get phase(){return phase},setPhase:v=>phase=v,get items(){return items},get animals(){return animals},get birds(){return birds},get bugs(){return bugs},get DAM(){return DAM},setSpeed:v=>speed=v};
 makeMats(STY());buildWilds();buildScum();cur={season:set.season};makeFlies();reset();apply();resize();requestAnimationFrame(frame);
 }
 </script>
