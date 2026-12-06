@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Rewild">
 <meta name="theme-color" content="#c6d9cf">
 <script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone')</script>
-<title>Rewild Prototype v18.1</title>
+<title>Rewild Prototype v18.2</title>
 <script>
 /* Shows JavaScript errors on screen: there is no console on an iPhone Home Screen app. Tap to dismiss. */
 (function(){var n=0,last='';function show(m){if(m===last||n>=5)return;last=m;n++;var d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));z-index:99;padding:10px 12px;border-radius:14px;background:#3a2c3c;color:#fff;font:500 13px/1.35 system-ui,sans-serif;white-space:pre-wrap;-webkit-user-select:text;user-select:text';d.onclick=function(){d.remove();n=0;last=''};(document.body||document.documentElement).appendChild(d)}d.textContent+=(d.textContent?'\n':'')+m}
@@ -89,19 +89,20 @@ html.standalone,html.standalone body{background:var(--card,#f5f1eb)}
 #updBtn[hidden]{display:none}
 #toast{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 124px);transform:translate(-50%,6px);padding:10px 18px;font-size:15px;line-height:1.35;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;width:max-content;max-width:calc(100% - 40px);text-align:center;border-radius:22px;z-index:3}
 #toast.on{opacity:1;transform:translate(-50%,0)}
-#tools{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px);display:flex;gap:2px;padding:4px;z-index:2}
+#tools{position:absolute;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:2px;padding:4px;z-index:2}
 #tools button{display:flex;align-items:center;gap:5px;height:40px;padding:0 11px;border-radius:20px;font-size:14px}
 #tools button svg.i{width:20px;height:20px}
 #tools button[aria-pressed=true]{background:var(--acc);color:#fff}
-#ctx{position:absolute;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));min-height:62px;width:min(calc(100% - 28px),380px);display:flex;align-items:center;gap:10px;padding:8px 8px 8px 18px;border-radius:31px}
+#ctx{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 56px);max-width:calc(100% - 28px);display:flex;align-items:center;gap:10px;padding:4px;border-radius:27px}
+#ctxTxt:not(:empty){padding-left:12px;white-space:nowrap}
 #ctx[hidden]{display:none}
 #ctxTxt{flex:1;font-size:14px;line-height:1.3;font-weight:500}
 #ctxTxt b{font-weight:700}
 #ctxBtns{display:flex;gap:4px}
-#ctxBtns button{height:46px;padding:0 14px;border-radius:23px;background:rgba(127,127,127,.14);font-size:14px}
+#ctxBtns button{height:44px;padding:0 14px;border-radius:23px;background:rgba(127,127,127,.14);font-size:14px}
 #ctxBtns button[aria-pressed=true]{background:var(--accs);color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
 #seedbar[hidden]{display:none}
-#seedbar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:2px;padding:5px;max-width:calc(100% - 20px)}
+#seedbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 56px);display:flex;gap:2px;padding:5px;max-width:calc(100% - 20px)}
 .sd{flex:none}.sd[aria-pressed=true]{flex:0 1 auto}.sd span{text-overflow:ellipsis}
 .sd{height:54px;min-width:44px;border-radius:27px;display:flex;align-items:center;justify-content:center;padding:0 7px;transition:background .2s,padding .25s}
 .sd{position:relative}.sd .ct{position:absolute;top:0;right:2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--acc);color:#fff;font-size:13px;line-height:20px;text-align:center;box-shadow:0 0 0 2px var(--card);transition:transform .2s}.sd.empty svg{opacity:.4;filter:grayscale(.6)}.sd.empty .ct{background:#a49a94}.sd .ct.pop{transform:scale(1.35)}
@@ -199,7 +200,7 @@ html.standalone,html.standalone body{background:var(--card,#f5f1eb)}
 const $=s=>document.querySelector(s),app=$('#app'),TAU=Math.PI*2;
 /* VERSION: bump this when starting a new prototype, then run tools/snapshot.sh to keep a copy in versions/.
    BUILD: bump on every push, so a phone can tell which copy it is running (shown as v17.5). Reset to 1 with a new VERSION. */
-const VERSION=18,BUILD=1,VERSION_NOTE='playtest log, habitat map',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-settings';
+const VERSION=18,BUILD=2,VERSION_NOTE='playtest log, habitat map',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-settings';
 /* TUNE: the balance numbers in one place. Times are in game seconds (one day is TUNE.dayLength). */
 const TUNE={
  dayLength:120,          // seconds for a full day and night at Play speed
@@ -675,11 +676,13 @@ for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.t+=rdt*2.2;if(p.ring){p.m.
   for(const sp of SEEPS){if(sp.beacon&&!sp.sealed)sp.beacon.position.y=1.6+Math.sin(simT*2.5+sp.x)*.12;if(sp.sealed||!sp.bub)continue;for(const b of sp.bub){b.t+=rdt*.6;if(b.t>1)b.t=0;b.m.position.set(Math.cos(b.a)*b.d,.05+b.t*.5,Math.sin(b.a)*b.d);b.m.scale.setScalar(.03+.05*Math.sin(b.t*Math.PI))}}}
 /* tool ui */
 const TOOLHELP={dig:()=>`<b>Shovel.</b> Drag to ${set.dig==='raise'?'raise ground (uses dug soil)':'dig. Channels from the river fill with water'}. Two fingers to move.`,
-  clean:()=>`<b>Net.</b> Drag over murky water to clear sludge. Seal the seeps first or it returns.`,
+  clean:()=>`<b>Clean.</b> Drag over murky water to clear sludge. Seal the seeps first or it returns.`,
   hands:()=>held?`<b>Carrying ${held.kind==='log'?'an old log':'a stone'}.</b> `+(held.kind==='log'?'Tap open land to set it down.':'Tap a seep to help seal it, water for a riffle, or land for a stone pile.')
     :`<b>Hands.</b> Tap a rock or log to carry it, a dead tree to fell it, a stump to dig it out.`};
-function updCtx(){const t=set.tool;$('#seedbar').hidden=t!=='plant';$('#ctx').hidden=t==='plant';document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
-  if(t==='plant')return;$('#ctxTxt').innerHTML=TOOLHELP[t]();$('#ctxBtns').innerHTML=t==='dig'?['dig','raise'].map(m=>`<button data-dig="${m}" aria-pressed="${set.dig===m}">${m==='dig'?'Dig':'Raise'}</button>`).join(''):t==='hands'&&held?'<button data-put>Put back</button>':''}
+// Tools sit on the bottom row; a tool's options (seeds, Dig/Raise, Put back) show in a row above it, and only if it has any.
+function updCtx(){const t=set.tool;$('#seedbar').hidden=t!=='plant';document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
+  const btns=t==='dig'?['dig','raise'].map(m=>`<button data-dig="${m}" aria-pressed="${set.dig===m}">${m==='dig'?'Dig':'Raise soil'}</button>`).join(''):t==='hands'&&held?'<button data-put>Put back</button>':'';
+  $('#ctx').hidden=!btns;$('#ctxTxt').innerHTML=t==='hands'&&held?`<b>Carrying ${held.kind==='log'?'a log':'a stone'}</b>`:'';$('#ctxBtns').innerHTML=btns}
 /* goals: what to do next */
 let goalNow=null;
 function nextGoal(){
@@ -1059,8 +1062,8 @@ function checkUpdate(){if(location.protocol==='file:')return;fetch(location.path
   if(v>VERSION||v===VERSION&&b>BUILD){const el=$('#updBtn');el.textContent=`New version v${String(v).padStart(2,'0')}.${b} · tap to update`;el.hidden=false}}).catch(()=>{})}
 $('#updBtn').addEventListener('click',()=>location.reload());
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
-$('#tools').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(!b)return;audioInit();closeAll();hideCursor();set.tool=b.dataset.tool;updCtx()});
-$('#ctxBtns').addEventListener('click',e=>{if(e.target.closest('[data-put]'))return putBack();const b=e.target.closest('[data-dig]');if(!b)return;set.dig=b.dataset.dig;updCtx()});
+$('#tools').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(!b)return;audioInit();closeAll();hideCursor();set.tool=b.dataset.tool;updCtx();if(set.hints!=='off'&&TOOLHELP[set.tool])toast(TOOLHELP[set.tool]().replace(/<[^>]+>/g,''))});
+$('#ctxBtns').addEventListener('click',e=>{if(e.target.closest('[data-put]'))return putBack();const b=e.target.closest('[data-dig]');if(!b)return;set.dig=b.dataset.dig;updCtx();if(set.hints!=='off')toast(TOOLHELP.dig().replace(/<[^>]+>/g,''))});
 $('#seedbar').addEventListener('click',e=>{audioInit();const b=e.target.closest('[data-seed]');if(!b)return;closeAll();set.seed=b.dataset.seed;apply()});
 $('#timePop').addEventListener('click',e=>{const b=e.target.closest('[data-speed]');if(!b)return;speed=+b.dataset.speed;document.querySelectorAll('[data-speed]').forEach(x=>x.setAttribute('aria-pressed',x===b));closeAll()});
 $('#soundBtn').addEventListener('click',()=>{set.sound=!set.sound;apply();if(set.sound)audioInit()});
