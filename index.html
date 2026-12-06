@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Rewild">
 <meta name="theme-color" content="#c6d9cf">
 <script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone')</script>
-<title>Rewild Prototype v18.2</title>
+<title>Rewild Prototype v18.3</title>
 <script>
 /* Shows JavaScript errors on screen: there is no console on an iPhone Home Screen app. Tap to dismiss. */
 (function(){var n=0,last='';function show(m){if(m===last||n>=5)return;last=m;n++;var d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));z-index:99;padding:10px 12px;border-radius:14px;background:#3a2c3c;color:#fff;font:500 13px/1.35 system-ui,sans-serif;white-space:pre-wrap;-webkit-user-select:text;user-select:text';d.onclick=function(){d.remove();n=0;last=''};(document.body||document.documentElement).appendChild(d)}d.textContent+=(d.textContent?'\n':'')+m}
@@ -200,7 +200,7 @@ html.standalone,html.standalone body{background:var(--card,#f5f1eb)}
 const $=s=>document.querySelector(s),app=$('#app'),TAU=Math.PI*2;
 /* VERSION: bump this when starting a new prototype, then run tools/snapshot.sh to keep a copy in versions/.
    BUILD: bump on every push, so a phone can tell which copy it is running (shown as v17.5). Reset to 1 with a new VERSION. */
-const VERSION=18,BUILD=2,VERSION_NOTE='playtest log, habitat map',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-settings';
+const VERSION=18,BUILD=3,VERSION_NOTE='playtest log, habitat map',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-settings';
 /* TUNE: the balance numbers in one place. Times are in game seconds (one day is TUNE.dayLength). */
 const TUNE={
  dayLength:120,          // seconds for a full day and night at Play speed
@@ -326,7 +326,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 app.prepend(renderer.domElement);
 /* LOOK: placeholder art settings, kept apart from gameplay. Fog starts and ends at these multiples of the camera distance. */
-const LOOK={fogNear:1.3,fogFar:2.6};
+const LOOK={fogNear:1.3,fogFar:2.6,sunUp:.31,sun:'#fff',moon:'#e6e8ff',domeDay:'#f2b84b',domeDusk:'#e98a6a',domeNight:'#4a4f8a'};
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xffffff,20,50);
 const cam=new THREE.PerspectiveCamera(34,1,.5,220);
 const hemi=new THREE.HemisphereLight(0xffffff,0x8a7a6a,.6);scene.add(hemi);
@@ -683,6 +683,12 @@ const TOOLHELP={dig:()=>`<b>Shovel.</b> Drag to ${set.dig==='raise'?'raise groun
 function updCtx(){const t=set.tool;$('#seedbar').hidden=t!=='plant';document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
   const btns=t==='dig'?['dig','raise'].map(m=>`<button data-dig="${m}" aria-pressed="${set.dig===m}">${m==='dig'?'Dig':'Raise soil'}</button>`).join(''):t==='hands'&&held?'<button data-put>Put back</button>':'';
   $('#ctx').hidden=!btns;$('#ctxTxt').innerHTML=t==='hands'&&held?`<b>Carrying ${held.kind==='log'?'a log':'a stone'}</b>`:'';$('#ctxBtns').innerHTML=btns}
+const badgeCol=new THREE.Color();
+// Day badge: the sun rises at the left, sets at the right; the moon makes the same crossing at night.
+// Moved every frame, and the dome colour follows the same light level as the map. Colours in LOOK.
+function dayBadge(s){const D=LOOK.sunUp,day=phase<D||phase>1-D,t=day?((phase+D)%1)/(2*D):(phase-D)/(1-2*D),ang=Math.PI*(1-t),dot=$('#sunDot');
+  dot.setAttribute('cx',(17+Math.cos(ang)*12).toFixed(2));dot.setAttribute('cy',(19-Math.sin(ang)*12).toFixed(2));dot.setAttribute('fill',day?LOOK.sun:LOOK.moon);
+  const k=s<.5?s*2:(s-.5)*2;badgeCol.set(s<.5?LOOK.domeNight:LOOK.domeDusk).lerp(C(s<.5?LOOK.domeDusk:LOOK.domeDay),k);$('#dome').setAttribute('fill','#'+badgeCol.getHexString())}
 /* goals: what to do next */
 let goalNow=null;
 function nextGoal(){
@@ -1119,17 +1125,15 @@ function frame(now){
   const a=phase*TAU;sun.position.set(tgt.x+7+3*Math.sin(a),12+6*s,tgt.z-6+3*Math.cos(a));
   mats.blob.opacity=.5-.25*nf;
   {const k=1-Math.exp(-rdt*14);zoom+=(zoomT-zoom)*k;tgt.lerp(tgtT,k)}
-  placeCam();renderer.render(scene,cam);
+  placeCam();renderer.render(scene,cam);dayBadge(s);
   if(now-hudT>250){hudT=now;
     app.style.setProperty('--bgc','#'+col.getHexString());tintFromMap(now);
     const lbl=s>.7?'Day':s<.25?'Night':phase<.5?'Dusk':'Dawn';$('#timeLbl').textContent=speed?lbl:'Paused';$('#dayTxt').textContent='Day '+day;
-    const ang=Math.PI*(1-((phase+.25)%1)*2);$('#sunDot').setAttribute('cx',17+Math.cos(ang)*12);$('#sunDot').setAttribute('cy',19-Math.abs(Math.sin(ang))*12);
-    $('#dome').setAttribute('fill',s>.5?'#f2b84b':s>.25?'#e98a6a':'#4a4f8a');
     updGoal();$('#bloomN').textContent=Math.round(bloom*100);$('#wqN').textContent=Math.round(wqAvg*100)+'%';$('#ringArc').setAttribute('stroke-dashoffset',94.2*(1-bloom));
   }
 }
 addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)});document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault());
-window.__rw={TUNE,get Q(){return Q},get SEEPS(){return SEEPS},handsTap,putBack,H,brush,computeHabitat,get habitat(){return habitat},get habCounts(){return habCounts},logText,settleTerrain,get held(){return held},get energy(){return energy},get wq(){return wqAvg},plant,census,S,SPECIES,get pouch(){return pouch},giveSeeds,tickSeeds,openCache,get phase(){return phase},setPhase:v=>phase=v,get items(){return items},get animals(){return animals},get birds(){return birds},get bugs(){return bugs},get DAM(){return DAM},setSpeed:v=>speed=v};
+window.__rw={TUNE,get phase(){return phase},set phase(v){phase=v},get Q(){return Q},get SEEPS(){return SEEPS},handsTap,putBack,H,brush,computeHabitat,get habitat(){return habitat},get habCounts(){return habCounts},logText,settleTerrain,get held(){return held},get energy(){return energy},get wq(){return wqAvg},plant,census,S,SPECIES,get pouch(){return pouch},giveSeeds,tickSeeds,openCache,get phase(){return phase},setPhase:v=>phase=v,get items(){return items},get animals(){return animals},get birds(){return birds},get bugs(){return bugs},get DAM(){return DAM},setSpeed:v=>speed=v};
 makeMats(STY());buildWilds();buildScum();cur={season:set.season};makeFlies();reset();apply();resize();requestAnimationFrame(frame);
 }
 </script>
