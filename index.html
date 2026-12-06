@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Rewild">
 <meta name="theme-color" content="#c6d9cf">
 <script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone')</script>
-<title>Rewild Prototype v17.9</title>
+<title>Rewild Prototype v18.1</title>
 <script>
 /* Shows JavaScript errors on screen: there is no console on an iPhone Home Screen app. Tap to dismiss. */
 (function(){var n=0,last='';function show(m){if(m===last||n>=5)return;last=m;n++;var d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));z-index:99;padding:10px 12px;border-radius:14px;background:#3a2c3c;color:#fff;font:500 13px/1.35 system-ui,sans-serif;white-space:pre-wrap;-webkit-user-select:text;user-select:text';d.onclick=function(){d.remove();n=0;last=''};(document.body||document.documentElement).appendChild(d)}d.textContent+=(d.textContent?'\n':'')+m}
@@ -143,6 +143,8 @@ html.standalone,html.standalone body{background:var(--card,#f5f1eb)}
 .sw3{display:inline-flex;flex:none}.sw3 b{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85)}.sw3 b+b{margin-left:-5px}
 .mix{padding:2px 0 0 12px;border-left:3px solid var(--accs);margin-top:10px}.mix.off{display:none}
 .act{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--sub)}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.log{margin:0 0 8px;padding:10px;border-radius:12px;background:rgba(127,127,127,.1);font:500 12px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:220px;overflow:auto;-webkit-user-select:text;user-select:text;touch-action:pan-y}
 </style>
 <style>
 #journal{position:absolute;left:10px;right:10px;bottom:10px;border-radius:28px;transform:translateY(110%);visibility:hidden;transition:transform .3s,visibility .3s;z-index:6}
@@ -184,6 +186,8 @@ html.standalone,html.standalone body{background:var(--card,#f5f1eb)}
   <h2>Prototype lab <small id="verTxt"></small></h2>
   <p>The river is polluted. Carry stones to seal the sludge seeps, clear the water, and let reeds filter it. Reshape the land with the shovel: dig channels to bring water to dry ground, raise banks. Every action uses energy, which returns at dawn with a few seeds. Wildlife comes in tiers, Easy to Rare.</p>
   <div id="groups"></div>
+  <div class="grp"><span>Habitat legend</span><div id="habLegend" class="legend"></div></div>
+  <div class="grp"><span>Playtest log</span><pre id="logTxt" class="log"></pre><div class="seg"><button id="logCopy">Copy log</button></div></div>
   <div class="act"><button id="soundBtn" aria-pressed="true">Sound on</button><button id="demoBtn">Test boost</button><button id="resetBtn">Reset valley</button></div>
 </div></div>
 </div>
@@ -195,7 +199,7 @@ html.standalone,html.standalone body{background:var(--card,#f5f1eb)}
 const $=s=>document.querySelector(s),app=$('#app'),TAU=Math.PI*2;
 /* VERSION: bump this when starting a new prototype, then run tools/snapshot.sh to keep a copy in versions/.
    BUILD: bump on every push, so a phone can tell which copy it is running (shown as v17.5). Reset to 1 with a new VERSION. */
-const VERSION=17,BUILD=9,VERSION_NOTE='Hands tool, full-screen map, hints toggle',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-'+VTAG;
+const VERSION=18,BUILD=1,VERSION_NOTE='playtest log, habitat map',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-settings';
 /* TUNE: the balance numbers in one place. Times are in game seconds (one day is TUNE.dayLength). */
 const TUNE={
  dayLength:120,          // seconds for a full day and night at Play speed
@@ -221,8 +225,8 @@ const TUNE={
  water:{seep:.35,reed:.012,riffle:.02,recover:.0008,net:.45}  // pollution from a seep, filtering per tick, net strength
 };
 document.title='Rewild Prototype '+VTAG+'.'+BUILD;
-let set={season:'spring',time:'auto',hints:'on',seed:'reed',sound:true,tool:'plant',dig:'dig',rules:{energy:'on',seeds:'on',stones:'on',settle:'normal'}};
-try{Object.assign(set,JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'))}catch(e){}
+let set={season:'spring',time:'auto',hints:'on',habmap:'off',seed:'reed',sound:true,tool:'plant',dig:'dig',rules:{energy:'on',seeds:'on',stones:'on',settle:'normal'}};
+try{Object.assign(set,JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem('rewild-v17')||'{}'))}catch(e){}
 Object.assign(set,{tex:'smooth',shade:'bands',tilt:'mid'});set.rules=Object.assign({energy:'on',seeds:'on',stones:'on',settle:'normal'},set.rules||{});
 const R_=k=>set.rules[k]==='on';
 const BASE_COL={trunk:'#8a6a4a',stump:'#dcbf92',rock:'#9b958b',dead:'#8c8076',berry:'#d6455a',water:'#6cb9d2',glow:'#ffdc8f',firefly:'#eaff8f',rabbit:'#b9a089',rabbitB:'#efe6da',deer:'#a9744b',deerB:'#e8d6bf',fox:'#e07a3a',foxB:'#fbf1e4',dark:'#3a2a26',duck:'#b9a487',duckH:'#3f7a5a',beak:'#f0a03a',beaver:'#7a5236',beaverT:'#4a3426',frog:'#6fae4a',bird:'#c96a4a',birdB:'#f0d9b5',bee:'#f2c230',beeD:'#3a2a20',reed:'#7aa850',cat:'#8a5a3a',mud:'#7a6048',feather:'#c9573a'};
@@ -538,18 +542,23 @@ function plant(x,z,kind,mode){
   if(near.length){if(mode==='gift')return {msg:'skip'};const d=near.find(i=>DEBRIS_NAME[i.kind]);return {msg:d?DEBRIS_NAME[d.kind]+' is in the way. Clear it with Hands.':'A little too crowded here'}}
   let gm=1,note='';
   if(mode==='user'){const m=moisture(x,z,kind);
-    if(kind!=='reed'&&m<.2){if(Math.random()<(S.lizard&&S.lizard.stage===3&&items.some(i=>i.kind==='pile'&&Math.hypot(i.x-x,i.z-z)<5)?TUNE.dryFailNearPile:TUNE.dryFail)){if(R_('seeds')){pouch[kind]--;updSeeds(kind)}return {msg:kind==='willow'?'The cutting dried out. Willows need to be right by the water.':'The seed dried out. Plant closer to green ground or water.',dry:1}}gm=TUNE.dryGrow;note='It took, but the dry soil will slow it down.'}
+    if(kind!=='reed'&&m<.2){if(Math.random()<(S.lizard&&S.lizard.stage===3&&items.some(i=>i.kind==='pile'&&Math.hypot(i.x-x,i.z-z)<5)?TUNE.dryFailNearPile:TUNE.dryFail)){if(R_('seeds')){pouch[kind]--;updSeeds(kind)}if(LOG)LOG.dried++;return {msg:kind==='willow'?'The cutting dried out. Willows need to be right by the water.':'The seed dried out. Plant closer to green ground or water.',dry:1}}gm=TUNE.dryGrow;note='It took, but the dry soil will slow it down.'}
     else if(m<.45){gm=.7}
     if(R_('seeds')){pouch[kind]--;updSeeds(kind)}}
-  const it={kind,x,z,s:.85+Math.random()*.35,rot:Math.random()*TAU,seed:Math.random()*1e9|0,g:mode==='instant'?1:0,gm,age:0};items.push(it);makeProp(it);
+  const it={kind,x,z,s:.85+Math.random()*.35,rot:Math.random()*TAU,seed:Math.random()*1e9|0,g:mode==='instant'?1:0,gm,age:0};items.push(it);makeProp(it);if(mode==='user'&&LOG)LOG.planted++;
   const R=spread(x,z,kind)*(gm<1?.75:1);if(mode!=='instant')ripple(x,z,mode==='gift'?R*.6:R,true);
   return {ok:true,msg:note};
 }
 function updSeeds(pulse){document.querySelectorAll('[data-seed]').forEach(b=>{const k=b.dataset.seed,n=pouch[k]||0,lim=R_('seeds');b.classList.toggle('empty',lim&&!n);const ct=b.querySelector('.ct');ct.textContent=lim?n:'∞';if(pulse===k){ct.classList.add('pop');setTimeout(()=>ct.classList.remove('pop'),220)}})}
-function giveSeeds(k,n){const before=pouch[k]||0;pouch[k]=Math.min(CAP[k],before+n);updSeeds(k);return pouch[k]-before}
+/* playtest log: what happened when, to tune balance with numbers. Shown and copied from the lab panel. */
+let LOG=null;
+const newLog=()=>({events:[],seedsIn:{},planted:0,dried:0,energy:{}});
+function clock(){const s=sm((Math.cos(TAU*phase)+.8)/1.1);return `Day ${day} ${s>.7?'day':s<.25?'night':phase<.5?'dusk':'dawn'}`}
+function logEvent(t){if(LOG)LOG.events.push(clock()+'  '+t)}
+function giveSeeds(k,n,src='other'){const before=pouch[k]||0;pouch[k]=Math.min(CAP[k],before+n);updSeeds(k);const got=pouch[k]-before;if(LOG&&got)LOG.seedsIn[src]=(LOG.seedsIn[src]||0)+got;return got}
 /* tappables and seed caches */
 const tapHits=()=>clues.map(c=>c.hit);
-function openCache(it){it.cache=false;const r=Math.random(),k=r<.5?'oak':r<.8?'pine':'willow',n=1;giveSeeds(k,n);ripple(it.x,it.z,1.2,true);toast('Under the old '+(it.kind==='log'?'log':'stump')+': '+seedTxt(k,n)+'!');audioPip()}
+function openCache(it){it.cache=false;const r=Math.random(),k=r<.5?'oak':r<.8?'pine':'willow',n=1;giveSeeds(k,n,'caches');ripple(it.x,it.z,1.2,true);toast('Under the old '+(it.kind==='log'?'log':'stump')+': '+seedTxt(k,n)+'!');audioPip()}
 function tickSeeds(sdt){
   for(const it of items){
     if(SEEDS[it.kind]&&it.g>=1)it.age=(it.age||0)+sdt*(it.gm||1);
@@ -593,7 +602,7 @@ function updScum(){if(!scum||!WAT.length)return;const sl=scum.userData.slots;sl.
 /* energy */
 const EMAX=TUNE.energyMax;let energy=EMAX;
 function updEnergy(){$('#enN').textContent=R_('energy')?energy:'∞';}
-function spend(n){if(!R_('energy'))return true;if(energy<n){const p=$('#enPill');p.classList.remove('low');void p.offsetWidth;p.classList.add('low');toast('You are out of energy. It returns at dawn.');return false}energy-=n;updEnergy();return true}
+function spend(n){if(!R_('energy'))return true;if(energy>=n&&LOG)LOG.energy[day]=(LOG.energy[day]||0)+n;if(energy<n){const p=$('#enPill');p.classList.remove('low');void p.offsetWidth;p.classList.add('low');toast('You are out of energy. It returns at dawn.');return false}energy-=n;updEnergy();return true}
 /* hands: carry one thing at a time */
 let held=null,rockHint=0;  // held: {kind:'rock'|'log', it: the item picked up, so 'Put back' can restore it}
 const REACH={rock:.9,pile:.8,riffle:.8,log:.9,dead:1,stump:.9};
@@ -685,6 +694,33 @@ function updGoal(){const g=nextGoal(),el=$('#goal');if(!g||set.hints==='off'){el
   goalNow=g;el.hidden=false;$('#goalTxt').textContent=g.t;$('#goalSub').textContent=g.sub}
 $('#goal').addEventListener('click',()=>{if(!goalNow)return;closeAll();tgtT.set(Math.max(-PW/2+3,Math.min(PW/2-3,goalNow.x)),0,Math.max(-PD/2+3,Math.min(PD/2-1,goalNow.z+2.5)));zoomT=Math.min(zoomT,1);
   if(goalNow.t.startsWith('Seal')&&set.tool!=='hands'){set.tool='hands';updCtx()}else if(goalNow.t.startsWith('Clean')&&set.tool!=='clean'){set.tool='clean';updCtx()}});
+/* habitat map: the valley in ~2 m squares, each labelled from greenery, height, water and what stands there.
+   Order matters: the first rule that fits wins. Shown as an overlay with the lab's 'Habitat map' toggle. */
+const HAB={cell:2,order:['water','wetland','woodland','scrub','stone','bank','meadow','bare'],
+  col:{water:'#4f8fd6',wetland:'#3fb6a8',woodland:'#2f7d3a',scrub:'#8bbf3f',stone:'#b0a8a0',bank:'#e0773a',meadow:'#d8e85a',bare:'#e2c9a0'}};  // debug colours, not art; bare squares are not drawn
+const HCX=Math.round(PW/HAB.cell),HCZ=Math.round(PD/HAB.cell);
+let habitat=new Array(HCX*HCZ).fill('bare'),habCounts={},habMesh=null;
+const cellOf=(x,z)=>{const i=Math.floor((x+PW/2)/HAB.cell),j=Math.floor((z+PD/2)/HAB.cell);return i<0||j<0||i>=HCX||j>=HCZ?-1:j*HCX+i};
+function computeHabitat(){
+  const n=HCX*HCZ,wet=new Float32Array(n),life=new Float32Array(n),cnt=new Float32Array(n),K={};
+  for(let i=0;i<NV;i++){if(!IN[i])continue;const c=cellOf(VX[i],VZ[i]);if(c<0)continue;cnt[c]++;if(VH[i]<.04)wet[c]++;else life[c]+=L[i]}
+  for(const it of items){const c=cellOf(it.x,it.z);if(c<0)continue;(K[c]=K[c]||{})[it.kind]=(K[c][it.kind]||0)+1}
+  const k=(c,kind)=>(K[c]&&K[c][kind])||0,trees=c=>k(c,'oak')+k(c,'pine')+k(c,'willow');
+  const side=(c,f)=>{const i=c%HCX,j=Math.floor(c/HCX);return (i>0&&f(c-1))||(i<HCX-1&&f(c+1))||(j>0&&f(c-HCX))||(j<HCZ-1&&f(c+HCX))};
+  const near=(c,f)=>{const i=c%HCX,j=Math.floor(c/HCX);let s=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const ii=i+di,jj=j+dj;if(ii>=0&&jj>=0&&ii<HCX&&jj<HCZ)s+=f(jj*HCX+ii)}return s};
+  habCounts={};
+  for(let c=0;c<n;c++){const m=cnt[c]||1,wf=wet[c]/m,lf=life[c]/Math.max(1,cnt[c]-wet[c]),byWater=wf>0||side(c,d=>wet[d]/(cnt[d]||1)>=.35);
+    const lab=wf>=.35?'water':byWater&&(k(c,'reed')||k(c,'willow'))?'wetland':near(c,trees)>=3?'woodland':k(c,'bush')?'scrub':k(c,'pile')||(k(c,'rock')>=2&&lf<.4)?'stone':byWater?'bank':lf>=.6?'meadow':'bare';
+    habitat[c]=lab;habCounts[lab]=(habCounts[lab]||0)+1}
+  if(set.habmap==='on')drawHabitat();
+}
+function drawHabitat(){
+  if(!habMesh){const g=new THREE.PlaneGeometry(HAB.cell*.86,HAB.cell*.86).rotateX(-Math.PI/2);habMesh=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({transparent:true,opacity:.5,depthTest:false,depthWrite:false}),HCX*HCZ);habMesh.renderOrder=997;scene.add(habMesh)}
+  const col=new THREE.Color();for(let c=0;c<HCX*HCZ;c++){const x=-PW/2+(c%HCX+.5)*HAB.cell,z=-PD/2+(Math.floor(c/HCX)+.5)*HAB.cell;
+    dum.position.set(x,Math.max(H(x,z),.03)+.06,z);dum.rotation.set(0,0,0);dum.scale.setScalar(habitat[c]==='bare'?.001:1);dum.updateMatrix();habMesh.setMatrixAt(c,dum.matrix);habMesh.setColorAt(c,col.set(HAB.col[habitat[c]]))}
+  habMesh.instanceMatrix.needsUpdate=true;if(habMesh.instanceColor)habMesh.instanceColor.needsUpdate=true;habMesh.visible=true;
+}
+function showHabitat(){if(set.habmap==='on')computeHabitat();else if(habMesh)habMesh.visible=false}
 /* species, clues and gifts */
 const pick=(arr,x,z,range,tries=40)=>{for(let k=0;k<tries&&arr.length;k++){const i=arr[Math.floor(Math.random()*arr.length)];if(range==null||Math.hypot(VX[i]-x,VZ[i]-z)<range)return i}return null};
 const rand=a=>a[Math.floor(Math.random()*a.length)];
@@ -763,11 +799,12 @@ function setStage(sp,stage){
   if(stage===1){makeClue(sp);toast(firstClue?'New signs! Tap the ring above to read your journal':'New signs: '+sp.clue);firstClue=false}
   if(stage===2){dropClue(sp.id);toast('A visitor: '+sp.name+'. Keep '+(sp.one?'its':'their')+' needs met and '+(sp.one?'it':'they')+' may settle.')}
   if(stage===1&&was===2)toast(sp.name+' left. Something '+(sp.one?'it needs':'they need')+' is missing.');
+  logEvent(sp.name+': '+(stage===1&&was===2?'left (visitor)':STAGE[stage]));
   if(stage===3){toast(sp.name+(sp.one?' now lives here. ':' now live here. ')+'Gift: '+sp.gift.split(':')[0].replace(/\.$/,'').toLowerCase());giftOn(sp.id)}
   renderJournal();
 }
 function giftOn(id){
-  if(id==='worm'){growMul=TUNE.wormGrowMul;giveSeeds('willow',2)}
+  if(id==='worm'){growMul=TUNE.wormGrowMul;giveSeeds('willow',2,'gifts')}
   if(id==='bee'){FRUIT=true;items.filter(i=>i.kind==='bush').forEach(i=>{dropProp(i);makeProp(i)})}
   if(id==='fox'){const cs=items.filter(i=>i.cache);cs.forEach((it,j)=>setTimeout(()=>{if(it.cache)openCache(it)},2500+j*2500))}
   if(id==='beaver')buildDam();
@@ -786,7 +823,7 @@ if(res('owl')){g.oak++;why.push('the owl')}if(res('heron')){g.willow++;why.push(
 }
 function morningGather(){
   energy=EMAX;updEnergy();
-  const {g,why}=morningShare(),got=[];for(const k in g){if(!g[k])continue;const a=giveSeeds(k,g[k]);if(a)got.push(seedTxt(k,a))}
+  const {g,why}=morningShare(),got=[];for(const k in g){if(!g[k])continue;const a=giveSeeds(k,g[k],'dawn');if(a)got.push(seedTxt(k,a))}
   toast(got.length?'Morning gathering: '+got.join(', ')+(why.length?' (with help from '+why.join(', ')+')':''):Object.values(g).some(v=>v)?'Morning gathering: your pouch is full.':'Dawn. Nothing to gather yet: grown plants share seeds each morning.');
   if(got.length)audioPip();
 }
@@ -930,7 +967,8 @@ $('#seedbar').innerHTML=KINDS.map(k=>`<button class="sd" data-seed="${k}" aria-p
 const groups=[
  ['season','Season',Object.entries(SEASONS).map(([k,p])=>[k,`<i class="sw3"><b style="background:${p.bgDay}"></b><b style="background:${p.dirt}"></b><b style="background:${p.leaf[0]}"></b></i>${p.name}`])],
  ['time','Time of day',[['auto','Cycle'],['day','Day'],['dusk','Dusk'],['night','Night']]],
- ['hints','Hints',[['on','On'],['off','Off']]]];
+ ['hints','Hints',[['on','On'],['off','Off']]],
+ ['habmap','Habitat map',[['off','Off'],['on','On']]]];
 const RULES=[['energy','Energy limit',[['on','On'],['off','Off']]],['seeds','Seed limits',[['on','On'],['off','Off']]],['stones','Stone and soil limits',[['on','On'],['off','Off']]],['settle','Wildlife settling',[['normal','Normal'],['fast','Fast']]]];
 $('#groups').innerHTML=groups.map(([k,l,o])=>`<div class="grp"><span>${l}</span><div class="seg">${o.map(([v,n])=>`<button data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div></div>`).join('')+
   `<div class="grp"><span>Mode</span><div class="seg"><button data-preset="normal">Normal</button><button data-preset="sandbox">Sandbox</button></div></div>`+
@@ -938,6 +976,17 @@ $('#groups').innerHTML=groups.map(([k,l,o])=>`<div class="grp"><span>${l}</span>
 $('#verTxt').textContent=VTAG+'.'+BUILD+' · '+VERSION_NOTE;
 {const dir=/\/versions\//.test(location.pathname)?'':'versions/';let h='';for(let v=VERSION-1;v>=1;v--){const t='v'+String(v).padStart(2,'0');h+=`<a href="${dir}rewild-${t}.html">Open ${t}</a>`}$('#sheetIn .act').insertAdjacentHTML('beforeend',h)}
 const STAGE=['Not yet seen','Signs found','Visiting','Living here'];
+function logText(){if(!LOG)return '';const L_=LOG,j=o=>Object.entries(o).map(([k,v])=>`${k} ${v}`).join(' · ')||'none';
+  const mode=R_('energy')&&R_('seeds')&&R_('stones')&&set.rules.settle==='normal'?'Normal':!R_('energy')&&!R_('seeds')&&!R_('stones')?'Sandbox':'Custom';
+  return [`Rewild ${VTAG}.${BUILD} · now ${clock()} · ${mode} rules`,
+    'Species:',...(L_.events.length?L_.events.map(e=>'  '+e):['  nothing yet']),
+    `Seeds in: ${j(L_.seedsIn)}`,`Planted: ${L_.planted} · dried out: ${L_.dried}`,
+    `Energy used: ${Object.entries(L_.energy).map(([d,v])=>`day ${d} ${v}`).join(' · ')||'none'}`,
+    `Habitats: ${HAB.order.filter(k=>habCounts[k]).map(k=>`${k} ${habCounts[k]}`).join(' · ')}`].join('\n')}
+function renderLab(){computeHabitat();$('#logTxt').textContent=logText();
+  $('#habLegend').innerHTML=HAB.order.map(k=>`<span><i style="background:${HAB.col[k]}"></i>${k} ${habCounts[k]||0}</span>`).join('')}
+$('#menuBtn').addEventListener('click',()=>setTimeout(()=>{if($('#sheet').classList.contains('on'))renderLab()}));
+$('#logCopy').addEventListener('click',()=>{const t=logText();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Playtest log copied')).catch(()=>{const r=document.createRange();r.selectNodeContents($('#logTxt'));getSelection().removeAllRanges();getSelection().addRange(r);toast('Log selected: tap Copy')})});
 let jSel=null;
 function headCount(id){const A=k=>animals.filter(a=>a.kind===k).length;
   if(id==='worm')return S.worm.stage===3?'':null;if(id==='bee')return bugs.filter(b=>b.type==='bee').length;if(id==='bird')return birds.length;
@@ -977,17 +1026,17 @@ function apply(){
   document.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.preset==='sandbox'?sb:nm));
   updEnergy();updSeeds();updCtx();
   document.querySelectorAll('[data-seed]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.seed===set.seed));
-  if(cur.season!==set.season)rebuild();cur={season:set.season};
+  if(cur.season!==set.season)rebuild();cur={season:set.season};showHabitat();if($('#sheet').classList.contains('on'))renderLab();
   const cc=C(st.bgDay).lerp(C('#ffffff'),.8),card='#'+cc.getHexString();document.body.style.setProperty('--card',card);
   document.documentElement.style.setProperty('--card',card);
   $('#soundBtn').textContent=set.sound?'Sound on':'Sound off';$('#soundBtn').setAttribute('aria-pressed',set.sound);if(master)master.gain.value=set.sound?.7:0;
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify({season:set.season,time:set.time,hints:set.hints,seed:set.seed,sound:set.sound,rules:set.rules}))}catch(e){}
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({season:set.season,time:set.time,hints:set.hints,habmap:set.habmap,seed:set.seed,sound:set.sound,rules:set.rules}))}catch(e){}
 }
 function rebuild(){makeMats(STY());buildWilds();buildScum();SEEPS.forEach(sp=>{if(!sp.sealed){scene.remove(sp.obj);makeSeep(sp)}});items.forEach(it=>{dropProp(it);makeProp(it)});animals.forEach(a=>{scene.remove(a.obj);makeAnimal(a)});birds.forEach(b=>{const p=b.obj.position.clone();scene.remove(b.obj);makeBird(b);b.obj.position.copy(p)});bugs.forEach(b=>{scene.remove(b.obj);makeBug(b)});
   clues.forEach(c=>{c.spk.material=mats.spark;c.hit.material=mats.inv});makeFlies();if(TU.length)buildCover();paintGround()}
 function reset(){
   items.forEach(i=>dropProp(i));animals.forEach(a=>scene.remove(a.obj));birds.forEach(b=>scene.remove(b.obj));bugs.forEach(b=>scene.remove(b.obj));SPECIES.forEach(s=>dropClue(s.id));
-  items=[];animals=[];birds=[];bugs=[];day=1;phase=.86;growMul=1;FRUIT=false;gatherDay=1;pouch={...START_POUCH};giftT={};firstClue=true;SPECIES.forEach(s=>S[s.id]={stage:0,t:0});
+  items=[];animals=[];birds=[];bugs=[];day=1;phase=.86;growMul=1;FRUIT=false;gatherDay=1;pouch={...START_POUCH};giftT={};firstClue=true;LOG=newLog();SPECIES.forEach(s=>S[s.id]={stage:0,t:0});
   if(DAM){DAM.depth=0;for(let i=0;i<NV;i++){if(Math.abs(VX[i]-DAM.x)>7||Math.abs(VZ[i]-DAM.z)>7)continue;const h=(()=>{const d=DAM;DAM=null;const v=H0(VX[i],VZ[i])+EDIT[i];DAM=d;return v})();VH[i]=h;gp.setY(i,h)}DAM=null;gp.needsUpdate=true;gGeo.computeVertexNormals();indexWater()}
   let edited=false;for(let i=0;i<NV;i++)if(EDIT[i]){edited=true;EDIT[i]=0;VH[i]=H0(VX[i],VZ[i]);gp.setY(i,VH[i])}if(edited){gp.needsUpdate=true;gGeo.computeVertexNormals();gGeo.computeBoundingSphere();gGeo.computeBoundingBox()}
   indexWater();initWater();held=null;energy=EMAX;digVol=0;updEnergy();
@@ -1000,8 +1049,8 @@ function reset(){
   for(let k=0;k<40;k++)stepWater();updBankCap();paintWater();buildCover();paintGround();renderJournal();updSeeds();updCtx();
 }
 $('#groups').addEventListener('click',e=>{const p=e.target.closest('[data-preset]'),r=e.target.closest('[data-rule]'),b=e.target.closest('[data-k]');
-  if(p){set.rules=p.dataset.preset==='sandbox'?{energy:'off',seeds:'off',stones:'off',settle:'fast'}:{energy:'on',seeds:'on',stones:'on',settle:'normal'};toast(p.dataset.preset==='sandbox'?'Sandbox: no energy, seed or stone limits, fast settling':'Normal rules');apply();return}
-  if(r){set.rules[r.dataset.rule]=r.dataset.v;apply();return}
+  if(p){set.rules=p.dataset.preset==='sandbox'?{energy:'off',seeds:'off',stones:'off',settle:'fast'}:{energy:'on',seeds:'on',stones:'on',settle:'normal'};logEvent('Mode: '+p.dataset.preset);toast(p.dataset.preset==='sandbox'?'Sandbox: no energy, seed or stone limits, fast settling':'Normal rules');apply();return}
+  if(r){set.rules[r.dataset.rule]=r.dataset.v;logEvent(`Rule: ${r.dataset.rule} ${r.dataset.v}`);apply();return}
   if(b){set[b.dataset.k]=b.dataset.v;apply()}});
 $('#wqPill').addEventListener('click',()=>$('#goal').click());
 /* New build check: phones keep an old copy for a while. On open and on return to the app, fetch a fresh copy;
@@ -1016,7 +1065,7 @@ $('#seedbar').addEventListener('click',e=>{audioInit();const b=e.target.closest(
 $('#timePop').addEventListener('click',e=>{const b=e.target.closest('[data-speed]');if(!b)return;speed=+b.dataset.speed;document.querySelectorAll('[data-speed]').forEach(x=>x.setAttribute('aria-pressed',x===b));closeAll()});
 $('#soundBtn').addEventListener('click',()=>{set.sound=!set.sound;apply();if(set.sound)audioInit()});
 $('#resetBtn').addEventListener('click',()=>{reset();closeAll();toast('The valley is dry and silent again')});
-$('#demoBtn').addEventListener('click',()=>{KINDS.forEach(k=>giveSeeds(k,5));energy=EMAX;updEnergy();toast('Test boost: seeds and full energy');closeAll()});
+$('#demoBtn').addEventListener('click',()=>{KINDS.forEach(k=>giveSeeds(k,5,'test boost'));energy=EMAX;logEvent('Test boost used');updEnergy();toast('Test boost: seeds and full energy');closeAll()});
 
 /* status bar strip: take the colour of the map just below the top edge, so the strip and fade blend into it at any time of day.
    Read right after render (the canvas is still valid then), averaged across the width and eased to avoid flicker. */
@@ -1030,7 +1079,7 @@ function tintFromMap(now){
   if(hex!==metaHex&&now-metaT>1000){metaT=now;metaHex=hex;themeMeta.content=hex}  // nudges iOS to re-sample the strip
 }
 /* loop */
-let growT=0,growAcc=0,coverDirty=1,waterT=0,bankT=0,last=performance.now(),hudT=0,coverT=0,paintT=0,lushT=0,lastCen=null,curS=1,curNF=0;
+let habTick=0,growT=0,growAcc=0,coverDirty=1,waterT=0,bankT=0,last=performance.now(),hudT=0,coverT=0,paintT=0,lushT=0,lastCen=null,curS=1,curNF=0;
 function timeOk(w){if(!w)return true;if(w==='night')return curNF>.5;if(w==='dawn')return phase>.6&&curS<.85&&curS>.05;return curS<.8&&curS>.05}
 const col=new THREE.Color(),col2=new THREE.Color();
 function frame(now){
@@ -1048,7 +1097,7 @@ function frame(now){
   if(changed&&now-paintT>90){paintT=now;paintGround()}
   if(coverDirty&&now-coverT>300){coverT=now;coverDirty=0;updateCover()}
   if(now-lushT>500){const sdt=Math.min(TUNE.catchUpMax,(now-lushT)/1000)*speed;lushT=now;lushIdx=[];let sum=0;for(let i=0;i<NV;i++)if(IN[i]&&VH[i]>.08){sum+=L[i];if(L[i]>.6)lushIdx.push(i)}bloom=sum/landN;
-    const c=census();lastCen=c;
+    const c=census();lastCen=c;if((habTick=(habTick+1)%2)===0)computeHabitat();
     for(const sp of SPECIES){const s0=S[sp.id],met=sp.needs.filter(n=>n.f(c)).length,all=met===sp.needs.length;
       if(s0.stage===0&&met>=1&&SPECIES.filter(x=>S[x.id].stage===3).length>=GATE[sp.tier]){setStage(sp,1);break}
       if(s0.stage===1&&all&&timeOk(sp.when)){setStage(sp,2);break}
@@ -1077,7 +1126,7 @@ function frame(now){
   }
 }
 addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)});document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault());
-window.__rw={TUNE,get Q(){return Q},get SEEPS(){return SEEPS},handsTap,putBack,H,brush,settleTerrain,get held(){return held},get energy(){return energy},get wq(){return wqAvg},plant,census,S,SPECIES,get pouch(){return pouch},giveSeeds,tickSeeds,openCache,get phase(){return phase},setPhase:v=>phase=v,get items(){return items},get animals(){return animals},get birds(){return birds},get bugs(){return bugs},get DAM(){return DAM},setSpeed:v=>speed=v};
+window.__rw={TUNE,get Q(){return Q},get SEEPS(){return SEEPS},handsTap,putBack,H,brush,computeHabitat,get habitat(){return habitat},get habCounts(){return habCounts},logText,settleTerrain,get held(){return held},get energy(){return energy},get wq(){return wqAvg},plant,census,S,SPECIES,get pouch(){return pouch},giveSeeds,tickSeeds,openCache,get phase(){return phase},setPhase:v=>phase=v,get items(){return items},get animals(){return animals},get birds(){return birds},get bugs(){return bugs},get DAM(){return DAM},setSpeed:v=>speed=v};
 makeMats(STY());buildWilds();buildScum();cur={season:set.season};makeFlies();reset();apply();resize();requestAnimationFrame(frame);
 }
 </script>

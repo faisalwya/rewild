@@ -59,6 +59,12 @@ const pages = ['index.html', ...fs.readdirSync(path.join(root, 'versions')).filt
           if (!w.held || w.held.kind !== 'rock') { out.push('Hands did not pick up a rock'); break; }
           w.handsTap(seep.x, seep.z);
         }
+        // Habitat map labels every square and finds the river
+        w.computeHabitat();
+        const total = Object.values(w.habCounts).reduce((a, b) => a + b, 0);
+        if (total !== w.habitat.length) out.push('habitat map counts ' + total + ' of ' + w.habitat.length + ' squares');
+        if (!w.habCounts.water) out.push('habitat map found no water');
+        if (!/Species:/.test(w.logText())) out.push('playtest log is empty');
         if (!seep.sealed) out.push('seep not sealed after ' + w.TUNE.hands.sealStones + ' stones');
         if (w.held) out.push('still holding something after sealing');
         const log = w.items.find(i => i.kind === 'log');

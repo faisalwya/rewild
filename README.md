@@ -7,17 +7,19 @@ Portrait, mobile-first, soft clay 3D (three.js r128, kept in `vendor/` so it wor
 ## Play
 
 - Latest: `index.html` (served by GitHub Pages)
-- Every earlier prototype is kept in `versions/` (`rewild-v01.html` to `rewild-v17.html`)
+- Every earlier prototype is kept in `versions/` (`rewild-v01.html` to `rewild-v18.html`)
 
 ## Working on it
 
 - **Balance numbers** live in the `TUNE` block near the top of the script (energy, costs, stones, seed limits, growth, settle times, gifts, dawn gathering, water). Species needs live in `SPECIES`.
+- **Playtest log** (lab panel): when each species showed signs, visited, settled or left, seeds in by source, seeds planted and dried out, energy per day, habitat counts. "Copy log" puts it on the clipboard to paste into a chat.
+- **Habitat map** (lab panel toggle): the valley in 2 m squares labelled water, wetland, woodland, scrub, stone, bank, meadow or bare (bare is not drawn). Rules are in `computeHabitat()`.
 - **Errors** show as a dark bar at the top of the screen (tap to dismiss), since an iPhone Home Screen app has no console.
 - **Before pushing**, run `node tools/check.js`. It loads `index.html` and every page in `versions/`, and reports JavaScript errors, broken version links, time jumps after backgrounding and energy over its cap. It needs Playwright once: `npm i --no-save playwright && npx playwright install chromium`.
 - **Every push:** bump `BUILD` next to `VERSION` (shown as v17.5 in the lab panel and tab title). A phone running an older build shows a "New version · tap to update" button.
 - **New version:** bump `VERSION` and `VERSION_NOTE` and reset `BUILD` to 1 at the top of the script (title, lab label, settings key and "Open vNN" links follow), then run `sh tools/snapshot.sh` to save `versions/rewild-vNN.html`.
 
-## Current state (v17)
+## Current state (v18)
 
 - Tools: Plant (6 seeds), Shovel (dig and raise; turns up rocks), Clean (net), Hands (carry one rock or log at a time: seal seeps, riffles, piles; fell dead trees, dig out stumps)
 - Polluted river with three sludge seeps, downstream flow, reeds and riffles that filter
