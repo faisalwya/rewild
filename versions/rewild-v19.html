@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Rewild">
 <meta name="theme-color" content="#c6d9cf">
 <script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone')</script>
-<title>Rewild Prototype v19.1</title>
+<title>Rewild Prototype v19.2</title>
 <script>
 /* Shows JavaScript errors on screen: there is no console on an iPhone Home Screen app. Tap to dismiss. */
 (function(){var n=0,last='';function show(m){if(m===last||n>=5)return;last=m;n++;var d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));z-index:99;padding:10px 12px;border-radius:14px;background:#3a2c3c;color:#fff;font:500 13px/1.35 system-ui,sans-serif;white-space:pre-wrap;-webkit-user-select:text;user-select:text';d.onclick=function(){d.remove();n=0;last=''};(document.body||document.documentElement).appendChild(d)}d.textContent+=(d.textContent?'\n':'')+m}
@@ -201,7 +201,7 @@ html.standalone,html.standalone body{background:var(--card,#f5f1eb)}
 const $=s=>document.querySelector(s),app=$('#app'),TAU=Math.PI*2;
 /* VERSION: bump this when starting a new prototype, then run tools/snapshot.sh to keep a copy in versions/.
    BUILD: bump on every push, so a phone can tell which copy it is running (shown as v17.5). Reset to 1 with a new VERSION. */
-const VERSION=19,BUILD=1,VERSION_NOTE='habitat recipes',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-settings';
+const VERSION=19,BUILD=2,VERSION_NOTE='habitat recipes',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-settings';
 /* TUNE: the balance numbers in one place. Times are in game seconds (one day is TUNE.dayLength). */
 const TUNE={
  dayLength:120,          // seconds for a full day and night at Play speed
@@ -228,11 +228,13 @@ const TUNE={
 };
 /* HABITATS: recipes. A habitat forms wherever everything it needs fits inside one area of area×area habitat-map
    squares (2 m each), placed anywhere. Plants count once fully grown; squares count by their habitat-map label
-   (water, wetland, woodland, scrub, stone, bank, meadow). Start loose; tighten by shrinking the area or raising counts. */
+   (water, wetland, woodland, scrub, stone, bank, meadow). Small animals want small dense areas, big ones large areas.
+   Tighten by shrinking the area or raising counts. */
 const HABITATS={
- willowbank:{name:'Willow bank',area:5,need:{willow:3,water:3}},   // the beaver's home; its dam goes here
- reedbed:{name:'Reedbed',area:5,need:{reed:4,water:2}},            // frogs
- bramble:{name:'Bramble meadow',area:5,need:{bush:2,meadow:6}}     // rabbits
+ reedbed:{name:'Reedbed',area:3,need:{reed:5,water:2}},            // frogs: a dense clump of reeds
+ willowbank:{name:'Willow bank',area:4,need:{willow:3,water:4}},   // the beaver's home; its dam goes here
+ bramble:{name:'Bramble meadow',area:4,need:{bush:3,meadow:7}},    // rabbits: bushes clustered in open grass
+ glade:{name:'Glade',area:6,need:{woodland:6,meadow:10}}           // deer: a stand of trees opening onto grass
 };
 document.title='Rewild Prototype '+VTAG+'.'+BUILD;
 let set={season:'spring',time:'auto',hints:'on',habmap:'off',seed:'reed',sound:true,tool:'plant',dig:'dig',rules:{energy:'on',seeds:'on',stones:'on',settle:'normal'}};
@@ -289,19 +291,19 @@ const SPECIES=[
  {id:'bird',tier:'medium',name:'Songbirds',sign:'feather',clue:'A small rust-red feather, caught on a branch.',gift:'Seed drops: plants sprout near trees now and then, and an acorn or pine cone joins each morning gathering.',
   needs:[{t:'Three grown trees to nest in',h:'Nowhere high enough to nest yet.',f:c=>c.mature>=3},{t:'Ripe berries (bushes fruit once bees live here)',h:'Something pecked at a bush and left hungry.',f:c=>c.bushes>=1&&c.res.bee},{t:'Three kinds of plants',h:'It flits past, looking for more variety.',f:c=>c.variety>=3}]},
  {id:'rabbit',tier:'medium',name:'Rabbits',sign:'prints',clue:'Tiny paw prints circling the bushes.',gift:'Rabbit trails: the meadow spreads around them.',
-  needs:[{t:'A Bramble meadow: 2 grown bushes and 6 meadow squares close together',h:c=>'Something nervous needs cover beside open grass. '+habProg('bramble'),f:c=>c.hab.bramble.ok},{t:'Plenty of flowers to nibble',h:'It sniffs around, finding little to eat.',f:c=>c.flowers>=5}]},
+  needs:[{t:'A Bramble meadow: 3 grown bushes among 7 meadow squares',h:c=>'Something nervous needs cover beside open grass. '+habProg('bramble'),f:c=>c.hab.bramble.ok},{t:'Plenty of flowers to nibble',h:'It sniffs around, finding little to eat.',f:c=>c.flowers>=5}]},
  {id:'lizard',tier:'medium',name:'Wall lizard',sign:'tail',clue:'A flick of a tail between warm stones.',gift:'Sunbaskers: warm stone piles help seeds take root on dry ground.',
   needs:[{t:'Two stone piles on dry land',h:'It needs warm stones to bask on.',f:c=>c.piles>=2},{t:'Insects to hunt (bees living here)',h:'There is nothing small to chase yet.',f:c=>c.res.bee},{t:'Open, sunny ground near the stones',h:'The stones are too shaded or too wet.',f:c=>c.sunnyPile}]},
  {id:'frog',tier:'medium',name:'Frogs',sign:'ripple',clue:'One soft croak from the water\'s edge, then a splash.',gift:'Frog chorus: frogs sing at night, and an extra reed root joins each morning gathering.',
-  needs:[{t:'A Reedbed: 4 grown reed patches and 2 water squares close together',h:c=>'The croak comes from the only reeds there are. '+habProg('reedbed'),f:c=>c.hab.reedbed.ok},{t:'Clean water by the reeds',h:'A splash, then silence: the water by the reeds is still murky.',f:c=>c.hab.reedbed.ok&&avgQ(c.hab.reedbed.x,c.hab.reedbed.z,6)>.6}]},
+  needs:[{t:'A Reedbed: 5 grown reed patches and 2 water squares in a tight clump',h:c=>'The croak comes from the only reeds there are. '+habProg('reedbed'),f:c=>c.hab.reedbed.ok},{t:'Clean water by the reeds',h:'A splash, then silence: the water by the reeds is still murky.',f:c=>c.hab.reedbed.ok&&avgQ(c.hab.reedbed.x,c.hab.reedbed.z,6)>.6}]},
  {id:'fox',tier:'hard',name:'Red fox',one:1,when:'dusk',sign:'prints2',clue:'Neat tracks in a straight line, sniffing around the old logs.',gift:'Seed caches: the fox digs up the remaining old seed caches for you.',
   needs:[{t:'Three rabbits living here',h:'The narrow tracks follow the little paw prints.',f:c=>c.rabbits>=3},{t:'An old log in green land, for a den',h:'It sniffs at the fallen logs, but they lie in dust.',f:c=>c.logDen},{t:'A den away from the water',h:'It avoids the damp ground by the river.',f:c=>c.denDry}]},
  {id:'beaver',tier:'hard',name:'Beaver',one:1,when:'dusk',sign:'twig',clue:'A willow twig with neat teeth marks, drifting downstream.',gift:'A dam: a calm pond and wetland appear.',
-  needs:[{t:'A cleaner river (half healthy)',h:'The beaver tastes the water and turns away.',f:c=>c.wq>=.5},{t:'A Willow bank: 3 grown willows and 3 water squares close together',h:c=>'Something gnawed the only stick by the water. '+habProg('willowbank'),f:c=>c.hab.willowbank.ok},{t:'Firm, rich banks (earthworms)',h:'The banks are too loose to build on.',f:c=>c.res.worm},{t:'Six grown trees in the valley',h:'Not enough wood to work with yet.',f:c=>c.mature>=6}]},
+  needs:[{t:'A cleaner river (half healthy)',h:'The beaver tastes the water and turns away.',f:c=>c.wq>=.5},{t:'A Willow bank: 3 grown willows along 4 water squares',h:c=>'Something gnawed the only stick by the water. '+habProg('willowbank'),f:c=>c.hab.willowbank.ok},{t:'Firm, rich banks (earthworms)',h:'The banks are too loose to build on.',f:c=>c.res.worm},{t:'Six grown trees in the valley',h:'Not enough wood to work with yet.',f:c=>c.mature>=6}]},
  {id:'duck',tier:'medium',name:'Ducks',sign:'ripple',clue:'Ripples on the water at dusk, and a soft quack downstream.',gift:'Reeds spread along the banks.',
   needs:[{t:'A calm pond (beavers make them)',h:'The stream runs too fast to rest on.',f:c=>c.pond},{t:'Green banks all along the water',h:'The banks are too bare to hide in.',f:c=>c.bank>=60},{t:'Clean pond water',h:'Something lands, then lifts off again from the murky water.',f:c=>c.pondQ>=.7}]},
  {id:'deer',tier:'hard',name:'Deer',when:'dusk',sign:'hoof',clue:'Hoofprints at the edge of the valley, turning back.',gift:'Seeds in their fur: plants appear on bare, dry land.',
-  needs:[{t:'A woodland of eight grown trees',h:'The hoofprints stop where the shade ends.',f:c=>c.mature>=8},{t:'A wide connected meadow',h:'There is not enough open grazing.',f:c=>c.patch>=320},{t:'Four kinds of plants',h:'They browse, and find it all the same.',f:c=>c.variety>=4}]},
+  needs:[{t:'A Glade: 6 woodland squares and 10 meadow squares close together',h:c=>'The hoofprints stop where the shade ends, then start again by the grass. '+habProg('glade'),f:c=>c.hab.glade.ok},{t:'Four kinds of plants',h:'They browse, and find it all the same.',f:c=>c.variety>=4}]},
  {id:'owl',tier:'rare',name:'Tawny owl',one:1,when:'night',sign:'pellet',clue:'A soft hoot at night, and a feather under a big tree.',gift:'Night watch: an extra acorn in each morning gathering.',
   needs:[{t:'An old oak to roost in',h:'It needs a big, old tree.',f:c=>c.oldOak},{t:'Rabbits and songbirds living here',h:'It circles, but there is little life to watch over.',f:c=>c.res.rabbit&&c.res.bird},{t:'A large, quiet meadow',h:'The nights are still too empty.',f:c=>c.patch>=260}]},
  {id:'heron',tier:'rare',name:'Grey heron',one:1,when:'dawn',sign:'wade',clue:'Long, three-toed prints in the pond mud at dawn.',gift:'Wetland keeper: an extra willow cutting in each morning gathering.',
@@ -744,7 +746,7 @@ function drawHabitat(){
 }
 function showHabitat(){if(set.habmap==='on')computeHabitat();else if(habMesh)habMesh.visible=false;if(habFound.willowbank)drawHabOutlines()}
 /* habitat recipes: slide an area over the habitat map and find where each recipe fits (see HABITATS) */
-const HOMEHAB={beaver:'willowbank',frog:'reedbed',rabbit:'bramble'};
+const HOMEHAB={beaver:'willowbank',frog:'reedbed',rabbit:'bramble',deer:'glade'};
 let habFound={},habViz={};
 function findHabitats(quiet){
   const n=HCX*HCZ,K={};
