@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Rewild">
 <meta name="theme-color" content="#c6d9cf">
 <script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone')</script>
-<title>Rewild Prototype v17</title>
+<title>Rewild Prototype v17.5</title>
 <script>
 /* Shows JavaScript errors on screen: there is no console on an iPhone Home Screen app. Tap to dismiss. */
 (function(){var n=0,last='';function show(m){if(m===last||n>=5)return;last=m;n++;var d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));z-index:99;padding:10px 12px;border-radius:14px;background:#3a2c3c;color:#fff;font:500 13px/1.35 system-ui,sans-serif;white-space:pre-wrap;-webkit-user-select:text;user-select:text';d.onclick=function(){d.remove();n=0;last=''};(document.body||document.documentElement).appendChild(d)}d.textContent+=(d.textContent?'\n':'')+m}
@@ -79,6 +79,8 @@ html.standalone,html.standalone body{background:var(--bgc,#c6d9cf)}
 </div>
 
 <style>
+#updBtn{position:absolute;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 62px);transform:translateX(-50%);z-index:7;padding:10px 18px;border-radius:22px;font-size:15px;white-space:nowrap;color:var(--acc)}
+#updBtn[hidden]{display:none}
 #toast{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 124px);transform:translate(-50%,6px);padding:10px 18px;font-size:15px;line-height:1.35;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;width:max-content;max-width:calc(100% - 40px);text-align:center;border-radius:22px;z-index:3}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #tools{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px);display:flex;gap:2px;padding:4px;z-index:2}
@@ -108,7 +110,7 @@ html.standalone,html.standalone body{background:var(--bgc,#c6d9cf)}
 #homeBtn{position:absolute;right:14px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 128px);opacity:0;transform:scale(.8);pointer-events:none;transition:opacity .2s,transform .2s}
 #homeBtn.on{opacity:1;transform:none;pointer-events:auto}
 </style>
-<div id="toast" class="card" role="status" aria-live="polite"></div>
+<div id="toast" class="card" role="status" aria-live="polite"></div><button id="updBtn" class="card" hidden></button>
 <button id="goal" class="card" hidden><span id="goalTxt"></span><small id="goalSub"></small><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
 <div id="tools" class="card" role="toolbar" aria-label="Tools">
   <button data-tool="plant" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12c0-4-3-6-7-6 0 4 3 6 7 6Z"/><path d="M12 14c0-4 3-7 7-7 0 4-3 7-7 7Z"/></svg><span>Plant</span></button>
@@ -185,8 +187,9 @@ html.standalone,html.standalone body{background:var(--bgc,#c6d9cf)}
 <script>
 {
 const $=s=>document.querySelector(s),app=$('#app'),TAU=Math.PI*2;
-/* VERSION: bump this when starting a new prototype, then run tools/snapshot.sh to keep a copy in versions/ */
-const VERSION=17,VERSION_NOTE='Hands tool, full-screen map, hints toggle',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-'+VTAG;
+/* VERSION: bump this when starting a new prototype, then run tools/snapshot.sh to keep a copy in versions/.
+   BUILD: bump on every push, so a phone can tell which copy it is running (shown as v17.5). Reset to 1 with a new VERSION. */
+const VERSION=17,BUILD=5,VERSION_NOTE='Hands tool, full-screen map, hints toggle',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-'+VTAG;
 /* TUNE: the balance numbers in one place. Times are in game seconds (one day is TUNE.dayLength). */
 const TUNE={
  dayLength:120,          // seconds for a full day and night at Play speed
@@ -211,7 +214,7 @@ const TUNE={
  morning:{flowers:[4,2],bush:[4,1],reed:[4,1],tree:[5,1]},  // dawn gathering: [grown plants per seed, most seeds]
  water:{seep:.35,reed:.012,riffle:.02,recover:.0008,net:.45}  // pollution from a seep, filtering per tick, net strength
 };
-document.title='Rewild Prototype '+VTAG;
+document.title='Rewild Prototype '+VTAG+'.'+BUILD;
 let set={season:'spring',time:'auto',hints:'on',seed:'reed',sound:true,tool:'plant',dig:'dig',rules:{energy:'on',seeds:'on',stones:'on',settle:'normal'}};
 try{Object.assign(set,JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'))}catch(e){}
 Object.assign(set,{tex:'smooth',shade:'bands',tilt:'mid'});set.rules=Object.assign({energy:'on',seeds:'on',stones:'on',settle:'normal'},set.rules||{});
@@ -926,7 +929,7 @@ const RULES=[['energy','Energy limit',[['on','On'],['off','Off']]],['seeds','See
 $('#groups').innerHTML=groups.map(([k,l,o])=>`<div class="grp"><span>${l}</span><div class="seg">${o.map(([v,n])=>`<button data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div></div>`).join('')+
   `<div class="grp"><span>Mode</span><div class="seg"><button data-preset="normal">Normal</button><button data-preset="sandbox">Sandbox</button></div></div>`+
   RULES.map(([k,l,o])=>`<div class="grp"><span>${l}</span><div class="seg">${o.map(([v,n])=>`<button data-rule="${k}" data-v="${v}">${n}</button>`).join('')}</div></div>`).join('');
-$('#verTxt').textContent=VTAG+' · '+VERSION_NOTE;
+$('#verTxt').textContent=VTAG+'.'+BUILD+' · '+VERSION_NOTE;
 {const p=document.createElement('p');p.id='sizeTxt';p.style.cssText='font-size:12px;-webkit-user-select:text;user-select:text';$('#sheetIn h2').after(p);
  const probe=document.createElement('div');probe.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';document.body.append(probe);
  const show=()=>{const cs=getComputedStyle(probe),v=window.visualViewport;p.textContent=`Screen ${screen.width}×${screen.height} · window ${innerWidth}×${innerHeight} · page ${document.documentElement.clientHeight} · visible ${v?Math.round(v.height):'?'} · app ${app.clientHeight} · safe top ${parseInt(cs.paddingTop)} bottom ${parseInt(cs.paddingBottom)} · ${document.documentElement.classList.contains('standalone')?'Home Screen':'browser'}`};
@@ -998,6 +1001,12 @@ $('#groups').addEventListener('click',e=>{const p=e.target.closest('[data-preset
   if(r){set.rules[r.dataset.rule]=r.dataset.v;apply();return}
   if(b){set[b.dataset.k]=b.dataset.v;apply()}});
 $('#wqPill').addEventListener('click',()=>$('#goal').click());
+/* New build check: phones keep an old copy for a while. On open and on return to the app, fetch a fresh copy;
+   if its VERSION/BUILD is newer, offer a one-tap update (the fresh copy is already in the cache by then). */
+function checkUpdate(){if(location.protocol==='file:')return;fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VERSION=(\d+),BUILD=(\d+)/);if(!m)return;const v=+m[1],b=+m[2];
+  if(v>VERSION||v===VERSION&&b>BUILD){const el=$('#updBtn');el.textContent=`New version v${String(v).padStart(2,'0')}.${b} · tap to update`;el.hidden=false}}).catch(()=>{})}
+$('#updBtn').addEventListener('click',()=>location.reload());
+setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(!b)return;audioInit();closeAll();hideCursor();set.tool=b.dataset.tool;updCtx()});
 $('#ctxBtns').addEventListener('click',e=>{if(e.target.closest('[data-put]'))return putBack();const b=e.target.closest('[data-dig]');if(!b)return;set.dig=b.dataset.dig;updCtx()});
 $('#seedbar').addEventListener('click',e=>{audioInit();const b=e.target.closest('[data-seed]');if(!b)return;closeAll();set.seed=b.dataset.seed;apply()});

@@ -14,7 +14,8 @@ Portrait, mobile-first, soft clay 3D (three.js r128, kept in `vendor/` so it wor
 - **Balance numbers** live in the `TUNE` block near the top of the script (energy, costs, stones, seed limits, growth, settle times, gifts, dawn gathering, water). Species needs live in `SPECIES`.
 - **Errors** show as a dark bar at the top of the screen (tap to dismiss), since an iPhone Home Screen app has no console.
 - **Before pushing**, run `node tools/check.js`. It loads `index.html` and every page in `versions/`, and reports JavaScript errors, broken version links, time jumps after backgrounding and energy over its cap. It needs Playwright once: `npm i --no-save playwright && npx playwright install chromium`.
-- **New version:** bump `VERSION` and `VERSION_NOTE` at the top of the script (title, lab label, settings key and "Open vNN" links follow), then run `sh tools/snapshot.sh` to save `versions/rewild-vNN.html`.
+- **Every push:** bump `BUILD` next to `VERSION` (shown as v17.5 in the lab panel and tab title). A phone running an older build shows a "New version · tap to update" button.
+- **New version:** bump `VERSION` and `VERSION_NOTE` and reset `BUILD` to 1 at the top of the script (title, lab label, settings key and "Open vNN" links follow), then run `sh tools/snapshot.sh` to save `versions/rewild-vNN.html`.
 
 ## Current state (v17)
 
