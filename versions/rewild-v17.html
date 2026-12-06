@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Standard (opaque) status bar: with black-translucent, iOS 26 leaves a dead strip at the bottom of Home Screen apps (WebKit bug). Switch back once fixed. -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Rewild">
 <meta name="theme-color" content="#c6d9cf">
 <script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone')</script>
-<title>Rewild Prototype v17.5</title>
+<title>Rewild Prototype v17.6</title>
 <script>
 /* Shows JavaScript errors on screen: there is no console on an iPhone Home Screen app. Tap to dismiss. */
 (function(){var n=0,last='';function show(m){if(m===last||n>=5)return;last=m;n++;var d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));z-index:99;padding:10px 12px;border-radius:14px;background:#3a2c3c;color:#fff;font:500 13px/1.35 system-ui,sans-serif;white-space:pre-wrap;-webkit-user-select:text;user-select:text';d.onclick=function(){d.remove();n=0;last=''};(document.body||document.documentElement).appendChild(d)}d.textContent+=(d.textContent?'\n':'')+m}
@@ -41,7 +42,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 <div id="app">
 
 <style>
-html.standalone,html.standalone body{background:var(--bgc,#c6d9cf)}
+html.standalone,html.standalone body{background:var(--card,#f5f1eb)}
 #app{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100vw,calc(100vh*.6));overflow:hidden;background:var(--bgc)}
 #app>canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none}
 #top{position:absolute;left:0;right:0;top:0;padding:max(14px,env(safe-area-inset-top)) 14px 0;display:flex;align-items:center;gap:8px}
@@ -189,7 +190,7 @@ html.standalone,html.standalone body{background:var(--bgc,#c6d9cf)}
 const $=s=>document.querySelector(s),app=$('#app'),TAU=Math.PI*2;
 /* VERSION: bump this when starting a new prototype, then run tools/snapshot.sh to keep a copy in versions/.
    BUILD: bump on every push, so a phone can tell which copy it is running (shown as v17.5). Reset to 1 with a new VERSION. */
-const VERSION=17,BUILD=5,VERSION_NOTE='Hands tool, full-screen map, hints toggle',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-'+VTAG;
+const VERSION=17,BUILD=6,VERSION_NOTE='Hands tool, full-screen map, hints toggle',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-'+VTAG;
 /* TUNE: the balance numbers in one place. Times are in game seconds (one day is TUNE.dayLength). */
 const TUNE={
  dayLength:120,          // seconds for a full day and night at Play speed
@@ -930,10 +931,6 @@ $('#groups').innerHTML=groups.map(([k,l,o])=>`<div class="grp"><span>${l}</span>
   `<div class="grp"><span>Mode</span><div class="seg"><button data-preset="normal">Normal</button><button data-preset="sandbox">Sandbox</button></div></div>`+
   RULES.map(([k,l,o])=>`<div class="grp"><span>${l}</span><div class="seg">${o.map(([v,n])=>`<button data-rule="${k}" data-v="${v}">${n}</button>`).join('')}</div></div>`).join('');
 $('#verTxt').textContent=VTAG+'.'+BUILD+' · '+VERSION_NOTE;
-{const p=document.createElement('p');p.id='sizeTxt';p.style.cssText='font-size:12px;-webkit-user-select:text;user-select:text';$('#sheetIn h2').after(p);
- const probe=document.createElement('div');probe.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';document.body.append(probe);
- const show=()=>{const cs=getComputedStyle(probe),v=window.visualViewport;p.textContent=`Screen ${screen.width}×${screen.height} · window ${innerWidth}×${innerHeight} · page ${document.documentElement.clientHeight} · visible ${v?Math.round(v.height):'?'} · app ${app.clientHeight} · safe top ${parseInt(cs.paddingTop)} bottom ${parseInt(cs.paddingBottom)} · ${document.documentElement.classList.contains('standalone')?'Home Screen':'browser'}`};
- show();addEventListener('resize',show);$('#menuBtn').addEventListener('click',show)}
 {const dir=/\/versions\//.test(location.pathname)?'':'versions/';let h='';for(let v=VERSION-1;v>=1;v--){const t='v'+String(v).padStart(2,'0');h+=`<a href="${dir}rewild-${t}.html">Open ${t}</a>`}$('#sheetIn .act').insertAdjacentHTML('beforeend',h)}
 const STAGE=['Not yet seen','Signs found','Visiting','Living here'];
 let jSel=null;
@@ -976,7 +973,8 @@ function apply(){
   updEnergy();updSeeds();updCtx();
   document.querySelectorAll('[data-seed]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.seed===set.seed));
   if(cur.season!==set.season)rebuild();cur={season:set.season};
-  const cc=C(st.bgDay).lerp(C('#ffffff'),.8);document.body.style.setProperty('--card','#'+cc.getHexString());
+  const cc=C(st.bgDay).lerp(C('#ffffff'),.8),card='#'+cc.getHexString();document.body.style.setProperty('--card',card);
+  document.documentElement.style.setProperty('--card',card);$('meta[name=theme-color]').content=card;  // status bar strip matches the HUD cards
   $('#soundBtn').textContent=set.sound?'Sound on':'Sound off';$('#soundBtn').setAttribute('aria-pressed',set.sound);if(master)master.gain.value=set.sound?.7:0;
   try{localStorage.setItem(SAVE_KEY,JSON.stringify({season:set.season,time:set.time,hints:set.hints,seed:set.seed,sound:set.sound,rules:set.rules}))}catch(e){}
 }
