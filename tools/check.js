@@ -65,6 +65,14 @@ const pages = ['index.html', ...fs.readdirSync(path.join(root, 'versions')).filt
         if (total !== w.habitat.length) out.push('habitat map counts ' + total + ' of ' + w.habitat.length + ' squares');
         if (!w.habCounts.water) out.push('habitat map found no water');
         if (!/Species:/.test(w.logText())) out.push('playtest log is empty');
+        // Habitat recipes: three grown willows beside a water square form a Willow bank
+        let wc = w.habitat.findIndex((l, c) => l === 'water' && c % 16 > 2 && c % 16 < 13 && c > 16 * 6);
+        const hx = -16 + (wc % 16 + .5) * 2, hz = -24 + (Math.floor(wc / 16) + .5) * 2;
+        let wn = 0;
+        for (let dz = -3; dz <= 3 && wn < 3; dz += 1.5) for (const dx of [-1.6, 1.6, -2.4, 2.4]) if (wn < 3 && w.plant(hx + dx, hz + dz, 'willow', 'instant').ok) wn++;
+        w.computeHabitat(); w.findHabitats();
+        if (!w.habFound.willowbank.ok) out.push('three willows by the water did not form a Willow bank: ' + JSON.stringify(w.habFound.willowbank.have));
+        if (!/Willow bank formed/.test(w.logText())) out.push('Willow bank forming was not logged');
         if (!seep.sealed) out.push('seep not sealed after ' + w.TUNE.hands.sealStones + ' stones');
         if (w.held) out.push('still holding something after sealing');
         const log = w.items.find(i => i.kind === 'log');

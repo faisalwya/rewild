@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Rewild">
 <meta name="theme-color" content="#c6d9cf">
 <script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone')</script>
-<title>Rewild Prototype v18.4</title>
+<title>Rewild Prototype v19.1</title>
 <script>
 /* Shows JavaScript errors on screen: there is no console on an iPhone Home Screen app. Tap to dismiss. */
 (function(){var n=0,last='';function show(m){if(m===last||n>=5)return;last=m;n++;var d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));z-index:99;padding:10px 12px;border-radius:14px;background:#3a2c3c;color:#fff;font:500 13px/1.35 system-ui,sans-serif;white-space:pre-wrap;-webkit-user-select:text;user-select:text';d.onclick=function(){d.remove();n=0;last=''};(document.body||document.documentElement).appendChild(d)}d.textContent+=(d.textContent?'\n':'')+m}
@@ -188,6 +188,7 @@ html.standalone,html.standalone body{background:var(--card,#f5f1eb)}
   <p>The river is polluted. Carry stones to seal the sludge seeps, clear the water, and let reeds filter it. Reshape the land with the shovel: dig channels to bring water to dry ground, raise banks. Every action uses energy, which returns at dawn with a few seeds. Wildlife comes in tiers, Easy to Rare.</p>
   <div id="groups"></div>
   <div class="grp"><span>Habitat legend</span><div id="habLegend" class="legend"></div></div>
+  <div class="grp"><span>Habitat recipes (best area found)</span><div id="habRecipes" class="legend"></div></div>
   <div class="grp"><span>Playtest log</span><pre id="logTxt" class="log"></pre><div class="seg"><button id="logCopy">Copy log</button></div></div>
   <div class="act"><button id="soundBtn" aria-pressed="true">Sound on</button><button id="demoBtn">Test boost</button><button id="resetBtn">Reset valley</button></div>
 </div></div>
@@ -200,7 +201,7 @@ html.standalone,html.standalone body{background:var(--card,#f5f1eb)}
 const $=s=>document.querySelector(s),app=$('#app'),TAU=Math.PI*2;
 /* VERSION: bump this when starting a new prototype, then run tools/snapshot.sh to keep a copy in versions/.
    BUILD: bump on every push, so a phone can tell which copy it is running (shown as v17.5). Reset to 1 with a new VERSION. */
-const VERSION=18,BUILD=4,VERSION_NOTE='playtest log, habitat map',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-settings';
+const VERSION=19,BUILD=1,VERSION_NOTE='habitat recipes',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-settings';
 /* TUNE: the balance numbers in one place. Times are in game seconds (one day is TUNE.dayLength). */
 const TUNE={
  dayLength:120,          // seconds for a full day and night at Play speed
@@ -224,6 +225,14 @@ const TUNE={
  giftPlantCap:180,       // gifts stop planting once the valley holds this many plants
  morning:{flowers:[4,2],bush:[4,1],reed:[4,1],tree:[5,1]},  // dawn gathering: [grown plants per seed, most seeds]
  water:{seep:.35,reed:.012,riffle:.02,recover:.0008,net:.45}  // pollution from a seep, filtering per tick, net strength
+};
+/* HABITATS: recipes. A habitat forms wherever everything it needs fits inside one area of area×area habitat-map
+   squares (2 m each), placed anywhere. Plants count once fully grown; squares count by their habitat-map label
+   (water, wetland, woodland, scrub, stone, bank, meadow). Start loose; tighten by shrinking the area or raising counts. */
+const HABITATS={
+ willowbank:{name:'Willow bank',area:5,need:{willow:3,water:3}},   // the beaver's home; its dam goes here
+ reedbed:{name:'Reedbed',area:5,need:{reed:4,water:2}},            // frogs
+ bramble:{name:'Bramble meadow',area:5,need:{bush:2,meadow:6}}     // rabbits
 };
 document.title='Rewild Prototype '+VTAG+'.'+BUILD;
 let set={season:'spring',time:'auto',hints:'on',habmap:'off',seed:'reed',sound:true,tool:'plant',dig:'dig',rules:{energy:'on',seeds:'on',stones:'on',settle:'normal'}};
@@ -264,6 +273,7 @@ const ICON={
  beaver:'<svg viewBox="0 0 32 32"><ellipse cx="25" cy="23" rx="5.5" ry="3" fill="#4a3426"/><ellipse cx="15" cy="18" rx="9" ry="7" fill="#7a5236"/><circle cx="9" cy="13" r="4.5" fill="#7a5236"/><rect x="5" y="15" width="3" height="3" rx=".5" fill="#fff"/><circle cx="8" cy="11.5" r="1" fill="#222"/></svg>',
  duck:'<svg viewBox="0 0 32 32"><path d="M3 27h26" stroke="#7fb8c9" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="15" cy="20" rx="10" ry="6" fill="#b9a487"/><circle cx="22" cy="12" r="5" fill="#3f7a5a"/><path d="M26 12h5l-5 2.2Z" fill="#f0a03a"/><circle cx="23" cy="11" r="1" fill="#fff"/></svg>',
  owl:'<svg viewBox="0 0 32 32"><path d="M9 6l3 5M23 6l-3 5" stroke="#8a7460" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="16" cy="18" rx="9" ry="11" fill="#8a7460"/><circle cx="12.5" cy="14" r="4" fill="#f2e6c8"/><circle cx="19.5" cy="14" r="4" fill="#f2e6c8"/><circle cx="12.5" cy="14" r="1.6" fill="#222"/><circle cx="19.5" cy="14" r="1.6" fill="#222"/><path d="M15 17l1 2.6 1-2.6Z" fill="#e0a030"/></svg>',
+ frog:'<svg viewBox="0 0 32 32"><ellipse cx="16" cy="21" rx="11" ry="7" fill="#6fae4a"/><circle cx="10" cy="12" r="4.5" fill="#6fae4a"/><circle cx="22" cy="12" r="4.5" fill="#6fae4a"/><circle cx="10" cy="11.5" r="2" fill="#fff"/><circle cx="22" cy="11.5" r="2" fill="#fff"/><circle cx="10.5" cy="11.5" r="1" fill="#222"/><circle cx="22.5" cy="11.5" r="1" fill="#222"/><path d="M11 21q5 3 10 0" stroke="#3f6a2a" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M4 27l4-3M28 27l-4-3" stroke="#5a9a3a" stroke-width="2.4" stroke-linecap="round"/></svg>',
  lizard:'<svg viewBox="0 0 32 32"><path d="M5 24Q10 26 14 21" stroke="#7fae4a" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="18" cy="18" rx="7" ry="3.6" fill="#7fae4a" transform="rotate(-25 18 18)"/><ellipse cx="25" cy="13" rx="3.6" ry="2.6" fill="#8cbb52"/><path d="M15 21l-2 4M20 16l1-4M21 20l2 3M14 15l-3-2" stroke="#6a9a3e" stroke-width="1.8" stroke-linecap="round"/><circle cx="26" cy="12" r="1" fill="#222"/></svg>',
  heron:'<svg viewBox="0 0 32 32"><path d="M15 30V20M18 30V20" stroke="#d9a040" stroke-width="1.6"/><ellipse cx="16" cy="18" rx="7" ry="5" fill="#a8b0b8"/><path d="M20 15Q23 8 19 6" stroke="#c8d0d8" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="19" cy="6" r="2.6" fill="#e8ecf0"/><path d="M21 5.5l8 1.4-8 1Z" fill="#e0b040"/><path d="M17 4.5l-4-2" stroke="#333" stroke-width="1.2" stroke-linecap="round"/></svg>',
  deer:'<svg viewBox="0 0 32 32"><path d="M9 22v8M19 22v8" stroke="#a9744b" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="14" cy="18" rx="9" ry="6" fill="#a9744b"/><circle cx="23" cy="11" r="4" fill="#a9744b"/><path d="M21.5 7.5l-2-5M25 7.5l2-5M19.5 3.5h-2.5M27 3.5h2.5" stroke="#8a5a3a" stroke-width="1.6" stroke-linecap="round"/></svg>'
@@ -279,21 +289,23 @@ const SPECIES=[
  {id:'bird',tier:'medium',name:'Songbirds',sign:'feather',clue:'A small rust-red feather, caught on a branch.',gift:'Seed drops: plants sprout near trees now and then, and an acorn or pine cone joins each morning gathering.',
   needs:[{t:'Three grown trees to nest in',h:'Nowhere high enough to nest yet.',f:c=>c.mature>=3},{t:'Ripe berries (bushes fruit once bees live here)',h:'Something pecked at a bush and left hungry.',f:c=>c.bushes>=1&&c.res.bee},{t:'Three kinds of plants',h:'It flits past, looking for more variety.',f:c=>c.variety>=3}]},
  {id:'rabbit',tier:'medium',name:'Rabbits',sign:'prints',clue:'Tiny paw prints circling the bushes.',gift:'Rabbit trails: the meadow spreads around them.',
-  needs:[{t:'Three bushes for cover',h:'Something nervous needs more places to hide.',f:c=>c.bushes>=3},{t:'One connected meadow, not scattered patches',h:'The prints stop where the green breaks up.',f:c=>c.patch>=140},{t:'Plenty of flowers to nibble',h:'It sniffs around, finding little to eat.',f:c=>c.flowers>=5}]},
+  needs:[{t:'A Bramble meadow: 2 grown bushes and 6 meadow squares close together',h:c=>'Something nervous needs cover beside open grass. '+habProg('bramble'),f:c=>c.hab.bramble.ok},{t:'Plenty of flowers to nibble',h:'It sniffs around, finding little to eat.',f:c=>c.flowers>=5}]},
  {id:'lizard',tier:'medium',name:'Wall lizard',sign:'tail',clue:'A flick of a tail between warm stones.',gift:'Sunbaskers: warm stone piles help seeds take root on dry ground.',
   needs:[{t:'Two stone piles on dry land',h:'It needs warm stones to bask on.',f:c=>c.piles>=2},{t:'Insects to hunt (bees living here)',h:'There is nothing small to chase yet.',f:c=>c.res.bee},{t:'Open, sunny ground near the stones',h:'The stones are too shaded or too wet.',f:c=>c.sunnyPile}]},
+ {id:'frog',tier:'medium',name:'Frogs',sign:'ripple',clue:'One soft croak from the water\'s edge, then a splash.',gift:'Frog chorus: frogs sing at night, and an extra reed root joins each morning gathering.',
+  needs:[{t:'A Reedbed: 4 grown reed patches and 2 water squares close together',h:c=>'The croak comes from the only reeds there are. '+habProg('reedbed'),f:c=>c.hab.reedbed.ok},{t:'Clean water by the reeds',h:'A splash, then silence: the water by the reeds is still murky.',f:c=>c.hab.reedbed.ok&&avgQ(c.hab.reedbed.x,c.hab.reedbed.z,6)>.6}]},
  {id:'fox',tier:'hard',name:'Red fox',one:1,when:'dusk',sign:'prints2',clue:'Neat tracks in a straight line, sniffing around the old logs.',gift:'Seed caches: the fox digs up the remaining old seed caches for you.',
   needs:[{t:'Three rabbits living here',h:'The narrow tracks follow the little paw prints.',f:c=>c.rabbits>=3},{t:'An old log in green land, for a den',h:'It sniffs at the fallen logs, but they lie in dust.',f:c=>c.logDen},{t:'A den away from the water',h:'It avoids the damp ground by the river.',f:c=>c.denDry}]},
  {id:'beaver',tier:'hard',name:'Beaver',one:1,when:'dusk',sign:'twig',clue:'A willow twig with neat teeth marks, drifting downstream.',gift:'A dam: a calm pond and wetland appear.',
-  needs:[{t:'A cleaner river (half healthy)',h:'The beaver tastes the water and turns away.',f:c=>c.wq>=.5},{t:'Three grown willows by the stream',h:'Something gnawed the only stick by the water.',f:c=>c.willowsW>=3},{t:'Firm, rich banks (earthworms)',h:'The banks are too loose to build on.',f:c=>c.res.worm},{t:'Six grown trees in the valley',h:'Not enough wood to work with yet.',f:c=>c.mature>=6}]},
- {id:'duck',tier:'medium',name:'Ducks and frogs',sign:'ripple',clue:'Ripples on the water at dusk, and one soft croak.',gift:'Reeds spread along the banks, and frogs sing at night.',
+  needs:[{t:'A cleaner river (half healthy)',h:'The beaver tastes the water and turns away.',f:c=>c.wq>=.5},{t:'A Willow bank: 3 grown willows and 3 water squares close together',h:c=>'Something gnawed the only stick by the water. '+habProg('willowbank'),f:c=>c.hab.willowbank.ok},{t:'Firm, rich banks (earthworms)',h:'The banks are too loose to build on.',f:c=>c.res.worm},{t:'Six grown trees in the valley',h:'Not enough wood to work with yet.',f:c=>c.mature>=6}]},
+ {id:'duck',tier:'medium',name:'Ducks',sign:'ripple',clue:'Ripples on the water at dusk, and a soft quack downstream.',gift:'Reeds spread along the banks.',
   needs:[{t:'A calm pond (beavers make them)',h:'The stream runs too fast to rest on.',f:c=>c.pond},{t:'Green banks all along the water',h:'The banks are too bare to hide in.',f:c=>c.bank>=60},{t:'Clean pond water',h:'Something lands, then lifts off again from the murky water.',f:c=>c.pondQ>=.7}]},
  {id:'deer',tier:'hard',name:'Deer',when:'dusk',sign:'hoof',clue:'Hoofprints at the edge of the valley, turning back.',gift:'Seeds in their fur: plants appear on bare, dry land.',
   needs:[{t:'A woodland of eight grown trees',h:'The hoofprints stop where the shade ends.',f:c=>c.mature>=8},{t:'A wide connected meadow',h:'There is not enough open grazing.',f:c=>c.patch>=320},{t:'Four kinds of plants',h:'They browse, and find it all the same.',f:c=>c.variety>=4}]},
  {id:'owl',tier:'rare',name:'Tawny owl',one:1,when:'night',sign:'pellet',clue:'A soft hoot at night, and a feather under a big tree.',gift:'Night watch: an extra acorn in each morning gathering.',
   needs:[{t:'An old oak to roost in',h:'It needs a big, old tree.',f:c=>c.oldOak},{t:'Rabbits and songbirds living here',h:'It circles, but there is little life to watch over.',f:c=>c.res.rabbit&&c.res.bird},{t:'A large, quiet meadow',h:'The nights are still too empty.',f:c=>c.patch>=260}]},
  {id:'heron',tier:'rare',name:'Grey heron',one:1,when:'dawn',sign:'wade',clue:'Long, three-toed prints in the pond mud at dawn.',gift:'Wetland keeper: an extra willow cutting in each morning gathering.',
-  needs:[{t:'A clear, healthy river',h:'It stands at the edge, but the water is still too cloudy to hunt in.',f:c=>c.wq>=.8},{t:'Ducks and frogs living here',h:'The pond is still too quiet.',f:c=>c.res.duck},{t:'Six reed beds',h:'It needs reeds to stand and hunt in.',f:c=>c.reeds>=6},{t:'Willows around the pond',h:'It wants shade over the water.',f:c=>c.willowsPond>=2}]}
+  needs:[{t:'A clear, healthy river',h:'It stands at the edge, but the water is still too cloudy to hunt in.',f:c=>c.wq>=.8},{t:'Ducks living here',h:'The pond is still too quiet.',f:c=>c.res.duck},{t:'Six reed beds',h:'It needs reeds to stand and hunt in.',f:c=>c.reeds>=6},{t:'Willows around the pond',h:'It wants shade over the water.',f:c=>c.willowsPond>=2}]}
 ];
 const SP={};SPECIES.forEach(s=>SP[s.id]=s);
 const FAUNA={rabbit:{speed:1.1,range:3},deer:{speed:.65,range:5},fox:{speed:1.25,range:7},duck:{speed:.45,range:4,swim:1},beaver:{speed:.5,range:3,swim:1},frog:{speed:.6,range:1.5},lizard:{speed:1.4,range:1.2},heron:{speed:.25,range:2},owl:{fixed:1}};
@@ -326,7 +338,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 app.prepend(renderer.domElement);
 /* LOOK: placeholder art settings, kept apart from gameplay. Fog starts and ends at these multiples of the camera distance. */
-const LOOK={fogNear:1.3,fogFar:2.6,sunUp:.31,sun:'#f2a93b',moon:'#9aa0e0',domeDay:'#7fb069',domeDusk:'#c4876a',domeNight:'#4a4f8a'};
+const LOOK={fogNear:1.3,fogFar:2.6,sunUp:.31,sun:'#f2a93b',moon:'#9aa0e0',domeDay:'#7fb069',domeDusk:'#c4876a',domeNight:'#4a4f8a',habLine:'#ffffff'};
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xffffff,20,50);
 const cam=new THREE.PerspectiveCamera(34,1,.5,220);
 const hemi=new THREE.HemisphereLight(0xffffff,0x8a7a6a,.6);scene.add(hemi);
@@ -576,6 +588,7 @@ function buildWilds(){const st=STY();if(wilds){scene.remove(wilds);wilds.geometr
 /* water quality, energy and tools */
 const Q=new Float32Array(NV),BCAP=new Float32Array(NV).fill(1);let wqAvg=0,SEEPS=[],scum=null;
 const SEEP_AT=[[-.15,-19],[.15,-5]];
+function avgQ(x,z,r){let s=0,n=0;for(const i of WAT){if(Math.hypot(VX[i]-x,VZ[i]-z)<r){s+=Q[i];n++}}return n?s/n:0}  // average water quality within r
 function localQ(x,z,r){let best=0,any=false;const W=NX+1,ci=Math.round((x+FW/2)/FW*NX),cj=Math.round((z+FD/2)/FD*NZ),rc=Math.ceil(r/(FW/NX));for(let j=cj-rc;j<=cj+rc;j+=2)for(let i=ci-rc;i<=ci+rc;i+=2){const k=j*W+i;if(k<0||k>=NV||VH[k]>=.04)continue;any=true;if(Q[k]>best)best=Q[k]}return any?best:1}
 function pondQ(){if(!pondIdx.length)return 0;let s=0;for(const i of pondIdx)s+=Q[i];return s/pondIdx.length}
 function initWater(){const wc=wGeo.attributes.color.array,dc=C('#77714a');for(let i=0;i<NV;i++){Q[i]=VZ[i]<-PD/2?1:.12+hash(i,3)*.06;wc[i*3]=dc.r;wc[i*3+1]=dc.g;wc[i*3+2]=dc.b}SEEPS.forEach(sp=>{if(sp.obj)scene.remove(sp.obj)});SEEPS=[];
@@ -729,7 +742,43 @@ function drawHabitat(){
     dum.position.set(x,Math.max(H(x,z),.03)+.06,z);dum.rotation.set(0,0,0);dum.scale.setScalar(habitat[c]==='bare'?.001:1);dum.updateMatrix();habMesh.setMatrixAt(c,dum.matrix);habMesh.setColorAt(c,col.set(HAB.col[habitat[c]]))}
   habMesh.instanceMatrix.needsUpdate=true;if(habMesh.instanceColor)habMesh.instanceColor.needsUpdate=true;habMesh.visible=true;
 }
-function showHabitat(){if(set.habmap==='on')computeHabitat();else if(habMesh)habMesh.visible=false}
+function showHabitat(){if(set.habmap==='on')computeHabitat();else if(habMesh)habMesh.visible=false;if(habFound.willowbank)drawHabOutlines()}
+/* habitat recipes: slide an area over the habitat map and find where each recipe fits (see HABITATS) */
+const HOMEHAB={beaver:'willowbank',frog:'reedbed',rabbit:'bramble'};
+let habFound={},habViz={};
+function findHabitats(quiet){
+  const n=HCX*HCZ,K={};
+  for(const it of items){if(isPlant(it.kind)&&it.g<1)continue;const c=cellOf(it.x,it.z);if(c<0)continue;(K[it.kind]=K[it.kind]||new Uint16Array(n))[c]++}
+  const cnt=(k,c)=>HAB.order.includes(k)?(habitat[c]===k?1:0):K[k]?K[k][c]:0;
+  for(const id in HABITATS){const h=HABITATS[id],A=h.area,need=Object.entries(h.need),prev=habFound[id];
+    const at=(i0,j0)=>{const have={};let score=0,total=0;for(const [k,v] of need){let s=0;for(let j=j0;j<j0+A;j++)for(let i=i0;i<i0+A;i++)s+=cnt(k,j*HCX+i);have[k]=s;score+=Math.min(1,s/v);total+=s}
+      return {have,score:score/need.length,total,ok:score===need.length,i0,j0,x:-PW/2+(i0+A/2)*HAB.cell,z:-PD/2+(j0+A/2)*HAB.cell}};
+    let best=prev&&prev.ok?at(prev.i0,prev.j0):null;  // keep a formed habitat where it is while it still fits
+    if(!best||!best.ok)for(let j0=0;j0+A<=HCZ;j0++)for(let i0=0;i0+A<=HCX;i0++){const r=at(i0,j0);if(!best||r.score>best.score||(r.score===best.score&&r.total>best.total))best=r}
+    habFound[id]=best;
+    if(!quiet&&prev&&best.ok!==prev.ok){logEvent(h.name+(best.ok?' formed':' broke up'));
+      if(best.ok)toast(`A ${h.name} has formed.`);else toast(`The ${h.name} has broken up.`)}
+    if(best.ok&&(!prev||!prev.ok)&&!quiet)(habViz[id]||(habViz[id]={})).flash=performance.now()+6000;
+  }
+  drawHabOutlines();
+}
+function habProg(id,short){const f=habFound[id]||findHabitats(true)||habFound[id],need=HABITATS[id].need;
+  return (short?'':`(${HABITATS[id].name}: `)+Object.entries(need).map(([k,v])=>`${Math.min(f.have[k],v)} of ${v} ${HAB.order.includes(k)?k+' squares':({willow:'willows',reed:'reed patches',bush:'bushes'})[k]||k}`).join(', ')+(short?'':')')}
+function habLabel(text){const cv=document.createElement('canvas');cv.width=256;cv.height=64;const g=cv.getContext('2d');
+  g.fillStyle='rgba(30,30,30,.55)';g.beginPath();g.roundRect?g.roundRect(4,8,248,48,24):g.rect(4,8,248,48);g.fill();
+  g.fillStyle='#fff';g.font='bold 26px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,33);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));sp.scale.set(4,1,1);sp.renderOrder=999;return sp}
+function drawHabOutlines(){const now=performance.now();
+  for(const id in HABITATS){const f=habFound[id],v=habViz[id]||(habViz[id]={}),show=f&&f.ok&&(set.habmap==='on'||now<(v.flash||0));
+    if(!show){if(v.obj)v.obj.visible=false;continue}
+    if(!v.obj){v.obj=new THREE.Group();v.line=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:LOOK.habLine,depthTest:false,transparent:true,opacity:.9}));v.line.renderOrder=998;
+      v.label=habLabel(HABITATS[id].name);v.obj.add(v.line,v.label);scene.add(v.obj)}
+    const key=f.i0+','+f.j0;if(v.key!==key){v.key=key;const A=HABITATS[id].area*HAB.cell,x0=-PW/2+f.i0*HAB.cell,z0=-PD/2+f.j0*HAB.cell,pts=[];
+      const P=(x,z)=>pts.push(new THREE.Vector3(x,Math.max(H(x,z),.03)+.1,z));
+      for(let t=0;t<=20;t++)P(x0+A*t/20,z0);for(let t=1;t<=20;t++)P(x0+A,z0+A*t/20);for(let t=1;t<=20;t++)P(x0+A-A*t/20,z0+A);for(let t=1;t<=20;t++)P(x0,z0+A-A*t/20);
+      v.line.geometry.dispose();v.line.geometry=new THREE.BufferGeometry().setFromPoints(pts);v.label.position.set(f.x,Math.max(H(f.x,z0),.03)+1.2,z0)}
+    v.obj.visible=true}
+}
 /* species, clues and gifts */
 const pick=(arr,x,z,range,tries=40)=>{for(let k=0;k<tries&&arr.length;k++){const i=arr[Math.floor(Math.random()*arr.length)];if(range==null||Math.hypot(VX[i]-x,VZ[i]-z)<range)return i}return null};
 const rand=a=>a[Math.floor(Math.random()*a.length)];
@@ -739,7 +788,7 @@ function bigPatch(){VIS.fill(0);let best=0;const W=NX+1;
     while(sp){const i=STK[--sp];n++;const x=i%W;for(const j of [i-1,i+1,i-W,i+W]){if(j<0||j>=NV||VIS[j])continue;if((j===i-1&&x===0)||(j===i+1&&x===W-1))continue;if(IN[j]&&VH[j]>.08&&L[j]>.6){VIS[j]=1;STK[sp++]=j}}}
     if(n>best)best=n}return best}
 function census(){
-  const n={};items.forEach(i=>n[i.kind]=(n[i.kind]||0)+1);
+  const n={};items.forEach(i=>n[i.kind]=(n[i.kind]||0)+1);if(!habFound.willowbank)findHabitats(true);
   let bank=0;for(const i of bankIdx)if(L[i]>.6)bank++;
   const fl=items.filter(i=>i.kind==='flowers'),wl=items.filter(i=>i.kind==='willow'&&i.g>=1),res={};SPECIES.forEach(s=>res[s.id]=S[s.id].stage===3);
   const grown=items.filter(i=>TREES.includes(i.kind)&&i.g>=1&&(i.age||0)>=TUNE.matureAge),logs=items.filter(i=>i.kind==='log'&&lifeAt(i.x,i.z)>.55);
@@ -747,7 +796,7 @@ function census(){
     variety:['flowers','bush','oak','pine','willow'].filter(k=>n[k]).length,patch:bigPatch(),rabbits:animals.filter(a=>a.kind==='rabbit').length,reeds:n.reed||0,
     flowersW:fl.filter(i=>nearWater(i.x,i.z)&&localQ(i.x,i.z,3)>.6).length,willowsW:wl.filter(i=>nearWater(i.x,i.z,2.8)).length,willowsPond:DAM?wl.filter(i=>Math.hypot(i.x-DAM.x,i.z-DAM.z)<5.5).length:0,lf:lushIdx.length/landN,
     wq:wqAvg,pondQ:pondQ(),piles:items.filter(i=>i.kind==='pile').length,sunnyPile:items.some(i=>i.kind==='pile'&&lifeAt(i.x,i.z)<.75&&!nearWater(i.x,i.z,2.2)),
-    logDen:logs.length>0,denDry:logs.some(i=>!nearWater(i.x,i.z,4)),pond:!!(DAM&&DAM.depth>.6),oldOak:items.some(i=>i.kind==='oak'&&(i.age||0)>=TUNE.oldOakAge)};
+    hab:habFound,logDen:logs.length>0,denDry:logs.some(i=>!nearWater(i.x,i.z,4)),pond:!!(DAM&&DAM.depth>.6),oldOak:items.some(i=>i.kind==='oak'&&(i.age||0)>=TUNE.oldOakAge)};
 }
 function clueSpot(sign){
   const it=k=>rand(items.filter(i=>k.includes(i.kind)));let p=null,o;
@@ -784,7 +833,7 @@ function want(c){
   w.rabbit=st('rabbit')===2?1:st('rabbit')===3?Math.min(4,1+Math.floor(c.bushes/2)):0;
   w.deer=st('deer')===2?1:st('deer')===3?Math.min(3,Math.max(1,Math.floor(c.trees/4))):0;
   w.fox=st('fox')>=2?1:0;w.beaver=st('beaver')>=2?1:0;
-  w.duck=st('duck')===2?1:st('duck')===3?3:0;w.frog=st('duck')===3?3:0;
+  w.duck=st('duck')===2?1:st('duck')===3?3:0;w.frog=st('frog')===2?1:st('frog')===3?Math.min(4,1+Math.floor(c.reeds/3)):0;
   w.bird=st('bird')===2?1:st('bird')===3?Math.min(5,1+Math.floor(c.trees/3)):0;
   w.bee=st('bee')===2?3:st('bee')===3?Math.min(12,2+c.flowers*2):0;
   w.lizard=st('lizard')===2?1:st('lizard')===3?Math.min(4,1+c.piles):0;w.owl=st('owl')>=2?1:0;w.heron=st('heron')>=2?1:0;
@@ -794,6 +843,7 @@ function spawnAnimal(kind){
   let i;if(kind==='owl'){const o=items.filter(i=>i.kind==='oak').sort((a,b)=>(b.age||0)-(a.age||0))[0];if(!o)return;const a={kind,x:o.x,z:o.z,tx:o.x,tz:o.z,wait:0,ph:0,a:0,seed:Math.random()*9,perch:o};makeAnimal(a);animals.push(a);return}
   if(kind==='lizard'){const p=rand(items.filter(i=>i.kind==='pile'));if(!p)return;const a={kind,x:p.x+.4,z:p.z,tx:p.x,tz:p.z,wait:1,ph:0,a:0,seed:Math.random()*9,home:p};makeAnimal(a);animals.push(a);return}
   if(kind==='heron')i=pick(pondIdx.length?pondIdx:bankIdx);else if(kind==='duck'||kind==='beaver')i=pick(pondIdx.length?pondIdx:waterIdx);else if(kind==='frog')i=pick(bankIdx.filter(j=>L[j]>.5));else if(kind==='fox'){const lg=items.find(o=>o.kind==='log'&&lifeAt(o.x,o.z)>.55);i=lg?pick(landIdx,lg.x,lg.z,2):pick(lushIdx)}else i=pick(lushIdx);
+  const hb=habFound[HOMEHAB[kind]];if(hb&&hb.ok){const src=kind==='beaver'?(pondIdx.length?pondIdx:waterIdx):kind==='frog'?bankIdx:landIdx,j=pick(src,hb.x,hb.z,6);if(j!=null)i=j}  // live in their habitat
   if(i==null)return;const a={kind,x:VX[i],z:VZ[i],tx:VX[i],tz:VZ[i],wait:1.2,ph:0,a:0,seed:Math.random()*9};makeAnimal(a);animals.push(a);
 }
 function syncFauna(w){
@@ -827,7 +877,7 @@ function morningShare(){
   g.flowers+=share('flowers',mo.flowers);g.bush+=share('bush',mo.bush);g.reed=share('reed',mo.reed);for(const k of TREES)g[k]+=share(k,mo.tree);
   const res=id=>S[id].stage===3,why=[];
 if(res('bee')){g.flowers++;why.push('bees')}if(res('bird')){g[day%2?'oak':'pine']++;why.push('songbirds')}
-if(res('owl')){g.oak++;why.push('the owl')}if(res('heron')){g.willow++;why.push('the heron')}
+if(res('frog')){g.reed++;why.push('the frogs')}if(res('owl')){g.oak++;why.push('the owl')}if(res('heron')){g.willow++;why.push('the heron')}
   return {g,why};
 }
 function morningGather(){
@@ -850,7 +900,7 @@ function runGifts(dt,c){
       if(plant(x,z,k,'gift').ok)break}}
 }
 function buildDam(){
-  const w=items.filter(i=>i.kind==='willow'&&nearWater(i.x,i.z,2.8)),ref=w[0]||{z:0};
+  const w=items.filter(i=>i.kind==='willow'&&nearWater(i.x,i.z,2.8)),hb=habFound.willowbank,ref=hb&&hb.ok?hb:w[0]||{z:0};  // dam in the Willow bank
   const zc=Math.max(-PD/2+6,Math.min(PD/2-7,ref.z)),xc=streamX(zc),zd=zc+2.9,xd=streamX(zd);
   DAM={x:xc,z:zc,r:8,depth:0,target:1.3};
   const it={kind:'dam',x:xd,z:zd,s:1,rot:Math.atan2(streamX(zd+.5)-streamX(zd-.5),1),seed:5,g:0};items.push(it);makeProp(it);
@@ -929,7 +979,7 @@ function chorus(rdt,s,nf){
   const bees=bugs.some(b=>b.type==='bee');buzzG.gain.setTargetAtTime(bees&&s>.4?.01:0,now,.4);
   if(S.worm.stage===3&&nf>.3&&r(1.4))SFX.cricket();
   if(birds.length&&s>.35&&r(.22*birds.length))SFX.chirp();
-  if(S.duck.stage===3&&nf>.3&&r(.7))SFX.croak();
+  if(S.frog.stage===3&&nf>.3&&r(.7))SFX.croak();
   if(S.owl.stage>=2&&nf>.5&&r(.05)){const t=AC.currentTime;tone('sine',420,380,.35,.05,t);tone('sine',430,360,.5,.05,t+.5)}
   if(animals.some(a=>a.kind==='duck')&&s>.4&&r(.06))SFX.quack();
 }
@@ -991,20 +1041,23 @@ function logText(){if(!LOG)return '';const L_=LOG,j=o=>Object.entries(o).map(([k
     'Species:',...(L_.events.length?L_.events.map(e=>'  '+e):['  nothing yet']),
     `Seeds in: ${j(L_.seedsIn)}`,`Planted: ${L_.planted} · dried out: ${L_.dried}`,
     `Energy used: ${Object.entries(L_.energy).map(([d,v])=>`day ${d} ${v}`).join(' · ')||'none'}`,
-    `Habitats: ${HAB.order.filter(k=>habCounts[k]).map(k=>`${k} ${habCounts[k]}`).join(' · ')}`].join('\n')}
+    `Squares: ${HAB.order.filter(k=>habCounts[k]).map(k=>`${k} ${habCounts[k]}`).join(' · ')}`,
+    `Habitats now: ${Object.keys(HABITATS).map(id=>`${HABITATS[id].name} ${habProg(id,true)}`).join(' · ')}`].join('\n')}
 function renderLab(){computeHabitat();$('#logTxt').textContent=logText();
-  $('#habLegend').innerHTML=HAB.order.map(k=>`<span><i style="background:${HAB.col[k]}"></i>${k} ${habCounts[k]||0}</span>`).join('')}
+  $('#habLegend').innerHTML=HAB.order.map(k=>`<span><i style="background:${HAB.col[k]}"></i>${k} ${habCounts[k]||0}</span>`).join('');
+  findHabitats();$('#habRecipes').innerHTML=Object.keys(HABITATS).map(id=>`<span>${habFound[id].ok?'✓':'·'} ${HABITATS[id].name}: ${habProg(id,true)}</span>`).join('')}
 $('#menuBtn').addEventListener('click',()=>setTimeout(()=>{if($('#sheet').classList.contains('on'))renderLab()}));
 $('#logCopy').addEventListener('click',()=>{const t=logText();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Playtest log copied')).catch(()=>{const r=document.createRange();r.selectNodeContents($('#logTxt'));getSelection().removeAllRanges();getSelection().addRange(r);toast('Log selected: tap Copy')})});
 let jSel=null;
 function headCount(id){const A=k=>animals.filter(a=>a.kind===k).length;
   if(id==='worm')return S.worm.stage===3?'':null;if(id==='bee')return bugs.filter(b=>b.type==='bee').length;if(id==='bird')return birds.length;
-  if(id==='duck'){const d=A('duck'),f=A('frog');return d+f}return A(id)}
+  return A(id)}
 function renderJournal(hi){
   if(hi)jSel=hi;
   const c=census(),known=SPECIES.filter(s=>S[s.id].stage>0),liv=SPECIES.filter(s=>S[s.id].stage===3).length,unknown=SPECIES.length-known.length;
   const nx=Object.entries(morningShare().g).filter(([,v])=>v).map(([k,v])=>seedTxt(k,v));
-  $('#jsum').textContent=`Bloom ${Math.round(bloom*100)}%  ·  River ${Math.round(wqAvg*100)}%  ·  ${liv} species settled  ·  Next dawn: ${nx.length?nx.join(', '):'no seeds yet'}`;
+  const hn=Object.keys(HABITATS).filter(id=>habFound[id]&&habFound[id].ok).map(id=>HABITATS[id].name);
+  $('#jsum').textContent=`Bloom ${Math.round(bloom*100)}%  ·  River ${Math.round(wqAvg*100)}%  ·  ${liv} species settled  ·  Habitats: ${hn.length?hn.join(', '):'none yet'}  ·  Next dawn: ${nx.length?nx.join(', '):'no seeds yet'}`;
   const heads=known.map(sp=>{const n=headCount(sp.id);return n?`<span title="${sp.name}">${ICON[sp.id]}×${n}</span>`:''}).join('');
   $('#jheads').innerHTML=heads||'<em>No wildlife in the valley yet.</em>';
   if(!jSel||(jSel!=='?'&&!known.some(s=>s.id===jSel)))jSel=(known.find(s=>S[s.id].stage<3)||known[known.length-1]||{}).id||null;
@@ -1013,7 +1066,7 @@ function renderJournal(hi){
   const sp=SP[jSel];
   if(!sp){$('#jlist').innerHTML=`<div class="spc"><div style="flex:1"><p class="cl">${unknown} voices are still missing from the valley. Keep planting, keep the water clean, and watch for signs.</p></div></div>`;return}
   const st=S[sp.id].stage;let shown=false;
-  const lines=sp.needs.map(n=>{if(n.f(c))return `<li class="ok">✓ ${n.t}</li>`;if(!shown){shown=true;return `<li>· ${n.h}</li>`}return '<li class="q">· Something else, not yet understood.</li>'});
+  const lines=sp.needs.map(n=>{if(n.f(c))return `<li class="ok">✓ ${n.t}</li>`;if(!shown){shown=true;return `<li>· ${typeof n.h==='function'?n.h(c):n.h}</li>`}return '<li class="q">· Something else, not yet understood.</li>'});
   if(sp.when&&!shown)lines.push(`<li>· ${WHEN[sp.when]}</li>`);
   const prog=st===2?`<div class="prog"><i style="width:${Math.min(100,Math.round(S[sp.id].t/settleTime(sp)*100))}%"></i></div>`:'';
   const n=headCount(sp.id);
@@ -1045,7 +1098,7 @@ function rebuild(){makeMats(STY());buildWilds();buildScum();SEEPS.forEach(sp=>{i
   clues.forEach(c=>{c.spk.material=mats.spark;c.hit.material=mats.inv});makeFlies();if(TU.length)buildCover();paintGround()}
 function reset(){
   items.forEach(i=>dropProp(i));animals.forEach(a=>scene.remove(a.obj));birds.forEach(b=>scene.remove(b.obj));bugs.forEach(b=>scene.remove(b.obj));SPECIES.forEach(s=>dropClue(s.id));
-  items=[];animals=[];birds=[];bugs=[];day=1;phase=.86;growMul=1;FRUIT=false;gatherDay=1;pouch={...START_POUCH};giftT={};firstClue=true;LOG=newLog();SPECIES.forEach(s=>S[s.id]={stage:0,t:0});
+  items=[];animals=[];birds=[];bugs=[];day=1;phase=.86;growMul=1;FRUIT=false;gatherDay=1;pouch={...START_POUCH};giftT={};firstClue=true;LOG=newLog();habFound={};for(const v of Object.values(habViz))if(v.obj)v.obj.visible=false;SPECIES.forEach(s=>S[s.id]={stage:0,t:0});
   if(DAM){DAM.depth=0;for(let i=0;i<NV;i++){if(Math.abs(VX[i]-DAM.x)>7||Math.abs(VZ[i]-DAM.z)>7)continue;const h=(()=>{const d=DAM;DAM=null;const v=H0(VX[i],VZ[i])+EDIT[i];DAM=d;return v})();VH[i]=h;gp.setY(i,h)}DAM=null;gp.needsUpdate=true;gGeo.computeVertexNormals();indexWater()}
   let edited=false;for(let i=0;i<NV;i++)if(EDIT[i]){edited=true;EDIT[i]=0;VH[i]=H0(VX[i],VZ[i]);gp.setY(i,VH[i])}if(edited){gp.needsUpdate=true;gGeo.computeVertexNormals();gGeo.computeBoundingSphere();gGeo.computeBoundingBox()}
   indexWater();initWater();held=null;energy=EMAX;digVol=0;updEnergy();
@@ -1106,7 +1159,7 @@ function frame(now){
   if(changed&&now-paintT>90){paintT=now;paintGround()}
   if(coverDirty&&now-coverT>300){coverT=now;coverDirty=0;updateCover()}
   if(now-lushT>500){const sdt=Math.min(TUNE.catchUpMax,(now-lushT)/1000)*speed;lushT=now;lushIdx=[];let sum=0;for(let i=0;i<NV;i++)if(IN[i]&&VH[i]>.08){sum+=L[i];if(L[i]>.6)lushIdx.push(i)}bloom=sum/landN;
-    const c=census();lastCen=c;if((habTick=(habTick+1)%2)===0)computeHabitat();
+    if((habTick=(habTick+1)%2)===0){computeHabitat();findHabitats()}const c=census();lastCen=c;
     for(const sp of SPECIES){const s0=S[sp.id],met=sp.needs.filter(n=>n.f(c)).length,all=met===sp.needs.length;
       if(s0.stage===0&&met>=1&&SPECIES.filter(x=>S[x.id].stage===3).length>=GATE[sp.tier]){setStage(sp,1);break}
       if(s0.stage===1&&all&&timeOk(sp.when)){setStage(sp,2);break}
@@ -1133,7 +1186,7 @@ function frame(now){
   }
 }
 addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)});document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault());
-window.__rw={TUNE,get phase(){return phase},set phase(v){phase=v},get Q(){return Q},get SEEPS(){return SEEPS},handsTap,putBack,H,brush,computeHabitat,get habitat(){return habitat},get habCounts(){return habCounts},logText,settleTerrain,get held(){return held},get energy(){return energy},get wq(){return wqAvg},plant,census,S,SPECIES,get pouch(){return pouch},giveSeeds,tickSeeds,openCache,get phase(){return phase},setPhase:v=>phase=v,get items(){return items},get animals(){return animals},get birds(){return birds},get bugs(){return bugs},get DAM(){return DAM},setSpeed:v=>speed=v};
+window.__rw={TUNE,look:(x,z)=>tgtT.set(x,0,z),get habFound(){return habFound},findHabitats,get phase(){return phase},set phase(v){phase=v},get Q(){return Q},get SEEPS(){return SEEPS},handsTap,putBack,H,brush,computeHabitat,get habitat(){return habitat},get habCounts(){return habCounts},logText,settleTerrain,get held(){return held},get energy(){return energy},get wq(){return wqAvg},plant,census,S,SPECIES,get pouch(){return pouch},giveSeeds,tickSeeds,openCache,get phase(){return phase},setPhase:v=>phase=v,get items(){return items},get animals(){return animals},get birds(){return birds},get bugs(){return bugs},get DAM(){return DAM},setSpeed:v=>speed=v};
 makeMats(STY());buildWilds();buildScum();cur={season:set.season};makeFlies();reset();apply();resize();requestAnimationFrame(frame);
 }
 </script>
