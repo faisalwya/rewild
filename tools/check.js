@@ -86,6 +86,10 @@ const pages = ['index.html', ...fs.readdirSync(path.join(root, 'versions')).filt
       const after = await page.evaluate(() => { const w = window.__rw; return {n: w.items.length, sealed: w.SEEPS.filter(s => s.sealed).length, willows: w.items.filter(i => i.kind === 'willow').length, err: (document.getElementById('err') || {}).textContent || ''}; });
       if (JSON.stringify(before) !== JSON.stringify({n: after.n, sealed: after.sealed, willows: after.willows})) errs.push('valley not restored after reload: ' + JSON.stringify(before) + ' vs ' + JSON.stringify(after));
       if (after.err) errs.push('error overlay after reload: ' + after.err);
+      // Time away: an hour away passes one game day and shows the summary card
+      const away = await page.evaluate(() => { const w = window.__rw, d0 = w.day, ok = w.awayFor(3600e3); return {ok, days: w.day - d0, card: !document.getElementById('away').hidden, err: (document.getElementById('err') || {}).textContent || ''}; });
+      if (!away.ok || away.days !== 1 || !away.card) errs.push('time away did not catch up one day: ' + JSON.stringify(away));
+      if (away.err) errs.push('error overlay after catching up: ' + away.err);
     }
     console.log((errs.length ? 'FAIL ' : 'ok   ') + rel + (errs.length ? '\n     ' + [...new Set(errs)].join('\n     ') : ''));
     failed += errs.length ? 1 : 0;

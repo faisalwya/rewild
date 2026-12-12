@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Rewild">
 <meta name="theme-color" content="#c6d9cf">
 <script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone')</script>
-<title>Rewild Prototype v20.1</title>
+<title>Rewild Prototype v20.2</title>
 <script>
 /* Shows JavaScript errors on screen: there is no console on an iPhone Home Screen app. Tap to dismiss. */
 (function(){var n=0,last='';function show(m){if(m===last||n>=5)return;last=m;n++;var d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));z-index:99;padding:10px 12px;border-radius:14px;background:#3a2c3c;color:#fff;font:500 13px/1.35 system-ui,sans-serif;white-space:pre-wrap;-webkit-user-select:text;user-select:text';d.onclick=function(){d.remove();n=0;last=''};(document.body||document.documentElement).appendChild(d)}d.textContent+=(d.textContent?'\n':'')+m}
@@ -114,10 +114,12 @@ html.standalone,html.standalone body{background:var(--card,#f5f1eb)}
 #goal{position:absolute;left:14px;right:14px;top:calc(max(14px,env(safe-area-inset-top)) + 58px);display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center;text-align:left;padding:9px 12px 9px 16px;border-radius:20px;z-index:2}
 #goal[hidden]{display:none}#goal span{font-size:15px;font-weight:700}#goal small{grid-column:1;font-size:13px;color:var(--sub);font-weight:500;line-height:1.3;margin-top:2px}#goal svg{grid-row:1/3;grid-column:2;color:var(--acc)}
 #goal.pulse{animation:gp .6s}@keyframes gp{50%{transform:scale(1.03)}}
+#away{position:absolute;left:14px;right:14px;top:calc(max(14px,env(safe-area-inset-top)) + 58px);z-index:4;text-align:left;padding:12px 16px;border-radius:20px}
+#away[hidden]{display:none}#away b{font-size:16px}#away ul{margin:6px 0 4px;padding-left:18px;font-size:14px;font-weight:500;line-height:1.4}#away small{color:var(--sub);font-size:12px}
 #homeBtn{position:absolute;right:14px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 128px);opacity:0;transform:scale(.8);pointer-events:none;transition:opacity .2s,transform .2s}
 #homeBtn.on{opacity:1;transform:none;pointer-events:auto}
 </style>
-<div id="toast" class="card" role="status" aria-live="polite"></div><button id="updBtn" class="card" hidden></button>
+<div id="toast" class="card" role="status" aria-live="polite"></div><button id="away" class="card" hidden><b>While you were away</b><ul id="awayList"></ul><small>Tap to close</small></button><button id="updBtn" class="card" hidden></button>
 <button id="goal" class="card" hidden><span id="goalTxt"></span><small id="goalSub"></small><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
 <div id="tools" class="card" role="toolbar" aria-label="Tools">
   <button data-tool="plant" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12c0-4-3-6-7-6 0 4 3 6 7 6Z"/><path d="M12 14c0-4 3-7 7-7 0 4-3 7-7 7Z"/></svg><span>Plant</span></button>
@@ -202,13 +204,13 @@ html.standalone,html.standalone body{background:var(--card,#f5f1eb)}
 const $=s=>document.querySelector(s),app=$('#app'),TAU=Math.PI*2;
 /* VERSION: bump this when starting a new prototype, then run tools/snapshot.sh to keep a copy in versions/.
    BUILD: bump on every push, so a phone can tell which copy it is running (shown as v17.5). Reset to 1 with a new VERSION. */
-const VERSION=20,BUILD=1,VERSION_NOTE='the valley is saved',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-settings';
+const VERSION=20,BUILD=2,VERSION_NOTE='the valley is saved; time passes while away',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-settings';
 /* TUNE: the balance numbers in one place. Times are in game seconds (one day is TUNE.dayLength). */
 const TUNE={
  dayLength:120,          // seconds for a full day and night at Play speed
- catchUpMax:1,           // TEMPORARY: most game time the slow tick (aging, settling, gifts) may catch up in one step.
-                         // Stops progress from jumping after the app was in the background. Offline growth may become
-                         // a feature later; if so, replace this cap with a deliberate catch-up instead of raising it.
+ catchUpMax:1,           // most game time the slow tick (aging, settling, gifts) may take in one live step, so a stalled
+                         // frame can't make progress jump. Time away is handled on purpose by TUNE.away instead.
+ away:{dayPerHour:1,maxDays:1},  // time away (app closed or in the background): game days per real hour, and the most that can pass
  energyMax:60,
  cost:{plant:1,dig:1,raise:1,clean:1,pick:1,place:1,clear:1},  // energy per action; Hands: pick up, set down, fell or dig out
  hands:{sealStones:3,digsPerRock:6},  // stones to seal a seep (carried one at a time); shovel strokes per rock turned up
@@ -570,7 +572,7 @@ function updSeeds(pulse){document.querySelectorAll('[data-seed]').forEach(b=>{co
 let LOG=null;
 const newLog=()=>({events:[],seedsIn:{},planted:0,dried:0,energy:{}});
 function clock(){const s=sm((Math.cos(TAU*phase)+.8)/1.1);return `Day ${day} ${s>.7?'day':s<.25?'night':phase<.5?'dusk':'dawn'}`}
-function logEvent(t){if(LOG)LOG.events.push(clock()+'  '+t)}
+function logEvent(t){if(LOG)LOG.events.push(clock()+'  '+t);if(CATCHING)CATCHING.push(clock()+'  '+t)}
 function giveSeeds(k,n,src='other'){const before=pouch[k]||0;pouch[k]=Math.min(CAP[k],before+n);updSeeds(k);const got=pouch[k]-before;if(LOG&&got)LOG.seedsIn[src]=(LOG.seedsIn[src]||0)+got;return got}
 /* tappables and seed caches */
 const tapHits=()=>clues.map(c=>c.hit);
@@ -1024,7 +1026,7 @@ cvs.addEventListener('pointerup',up);cvs.addEventListener('pointercancel',up);
 cvs.addEventListener('wheel',e=>{e.preventDefault();zoomT=Math.max(.5,Math.min(1.4,zoomT*(1+e.deltaY*.0015)))},{passive:false});
 
 /* ui */
-let toastT;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
+let toastT;function toast(m){if(CATCHING)return;const el=$('#toast');el.textContent=m;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
 $('#seedbar').innerHTML=KINDS.map(k=>`<button class="sd" data-seed="${k}" aria-pressed="false" aria-label="${SEEDS[k].name}">${SEEDS[k].svg}<span>${SEEDS[k].short||SEEDS[k].name}</span><b class="ct">0</b></button>`).join('');
 const groups=[
  ['season','Season',Object.entries(SEASONS).map(([k,p])=>[k,`<i class="sw3"><b style="background:${p.bgDay}"></b><b style="background:${p.dirt}"></b><b style="background:${p.leaf[0]}"></b></i>${p.name}`])],
@@ -1129,10 +1131,43 @@ $('#ctxBtns').addEventListener('click',e=>{if(e.target.closest('[data-put]'))ret
 $('#seedbar').addEventListener('click',e=>{audioInit();const b=e.target.closest('[data-seed]');if(!b)return;closeAll();set.seed=b.dataset.seed;apply()});
 $('#timePop').addEventListener('click',e=>{const b=e.target.closest('[data-speed]');if(!b)return;speed=+b.dataset.speed;document.querySelectorAll('[data-speed]').forEach(x=>x.setAttribute('aria-pressed',x===b));closeAll()});
 $('#soundBtn').addEventListener('click',()=>{set.sound=!set.sound;apply();if(set.sound)audioInit()});
+/* time away: when the app comes back (relaunched, or back from the background) the valley catches up, at most
+   TUNE.away.maxDays, then a card says what happened. The simulation runs in one-second steps without drawing. */
+let CATCHING=null,hiddenAt=0;
+function catchUp(gs){
+  const before={pouch:{...pouch},growing:items.filter(i=>isPlant(i.kind)&&i.g<1).length,gather:gatherDay,day};
+  CATCHING=[];let dawns=0;
+  try{for(let t=0;t<gs;t+=1){const dt=Math.min(1,gs-t);
+    phase+=dt/TUNE.dayLength;if(phase>=1){phase-=1;day++}
+    curS=sm((Math.cos(TAU*phase)+.8)/1.1);curNF=Math.max(0,Math.min(1,(.45-curS)/.3));
+    const lr=dt*TUNE.lifeRate*growMul;for(let i=0;i<NV;i++){const d=(BCAP[i]<1?Math.min(TG[i],BCAP[i]):TG[i])-L[i];if(d)L[i]+=Math.sign(d)*Math.min(Math.abs(d),lr)}
+    for(const it of items)if(it.g<1)it.g=Math.min(1,it.g+dt*TUNE.plantGrow*growMul);
+    stepDam(dt);for(let k=0;k<4;k++)stepWater();if(t%5===0)updBankCap();
+    const g0=gatherDay;slowTick(dt);if(gatherDay!==g0)dawns++}}
+  finally{var ev=CATCHING;CATCHING=null}
+  for(const it of items)scaleProp(it);updBankCap();paintWater();paintGround();updateCover();coverDirty=0;updEnergy();updSeeds();renderJournal();
+  const got=Object.keys(pouch).filter(k=>pouch[k]>before.pouch[k]).map(k=>'+'+seedTxt(k,pouch[k]-before.pouch[k])),grown=before.growing-items.filter(i=>isPlant(i.kind)&&i.g<1).length;
+  const nice=e=>e.replace(/^.*?  /,'').replace(': Living here',' settled in').replace(': Visiting',' came to visit').replace(': Signs found',' left signs').replace(': left (visitor)',' left');
+  return {dawns,got,grown,events:ev.filter(e=>!/Rule|Test boost|Valley loaded/.test(e)).map(nice)};
+}
+function awayFor(ms){
+  if(!(ms>0)||speed===0||set.time!=='auto')return false;
+  const gs=Math.min(ms/3600000*TUNE.away.dayPerHour,TUNE.away.maxDays)*TUNE.dayLength;if(gs<5)return false;  // a short break changes nothing
+  const r=catchUp(gs),h=ms/3600000,away=h>=1?Math.floor(h)+' h'+(h%1>=.08?' '+Math.round(h%1*60)+' min':''):Math.max(1,Math.round(ms/60000))+' min';
+  const lines=[`Away ${away}: ${gs>=TUNE.dayLength-1?'a day':gs>=TUNE.dayLength/2?'half a day':'a little while'} passed in the valley.`];
+  if(r.dawns)lines.push('Dawn came: energy is full again.');
+  if(r.got.length)lines.push('Seeds gathered: '+r.got.join(', ')+'.');
+  if(r.grown>0)lines.push(r.grown+(r.grown===1?' plant':' plants')+' finished growing.');
+  lines.push(...r.events.slice(0,5));if(r.events.length>5)lines.push(`And ${r.events.length-5} more in the journal.`);
+  logEvent(`Away ${away}: caught up ${Math.round(gs)} game seconds`);
+  $('#awayList').innerHTML=lines.map(l=>`<li>${l}</li>`).join('');$('#away').hidden=false;clearTimeout(awayT);awayT=setTimeout(()=>$('#away').hidden=true,15000);
+  saveValley();return true;
+}
+let awayT;
 /* saving: the valley is kept on the phone (localStorage) and restored on launch. Copies in versions/ neither load nor save.
    Bump SAVE_FORMAT when what is saved changes shape, so an old save starts a fresh valley instead of breaking it. */
 const VALLEY_KEY='rewild-valley',SAVE_FORMAT=1,SAVE_ON=!/\/versions\//.test(location.pathname);
-let saveT=0,lastSaved=0;
+let saveT=0,lastSaved=0,loadedAt=0;
 const q8=a=>{const b=new Uint8Array(a.length);for(let i=0;i<a.length;i++)b[i]=Math.round(Math.max(0,Math.min(1,a[i]))*255);let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(t)};
 const u8=(t,a)=>{t=atob(t);if(t.length!==a.length)throw Error('saved map has the wrong size');for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i)/255};
 const plainOf=it=>{const o={};for(const k in it){const v=it[k];if(typeof v==='number'||typeof v==='string'||typeof v==='boolean')o[k]=v}return o};
@@ -1141,7 +1176,7 @@ function saveValley(){if(!SAVE_ON)return;try{
   const ed=[];for(let i=0;i<NV;i++)if(EDIT[i])ed.push(i,Math.round(EDIT[i]*1000));
   localStorage.setItem(VALLEY_KEY,JSON.stringify({f:SAVE_FORMAT,ver:VTAG+'.'+BUILD,at:Date.now(),day,phase,energy,digVol,pouch,growMul,FRUIT,gatherDay,giftT,firstClue,S,LOG,
     items:its,edit:ed,dam:DAM&&{...DAM},seeps:SEEPS.map(sp=>({sealed:sp.sealed,stones:sp.stones||0})),L:q8(L),TG:q8(TG),Q:q8(Q)}));lastSaved=Date.now()}catch(e){console.warn('save failed',e)}}
-function loadValley(){if(!SAVE_ON)return false;let d;try{d=JSON.parse(localStorage.getItem(VALLEY_KEY)||'null')}catch(e){d=null}if(!d)return false;
+function loadValley(){if(!SAVE_ON)return false;let d;try{d=JSON.parse(localStorage.getItem(VALLEY_KEY)||'null')}catch(e){d=null}if(!d)return false;loadedAt=d.at;
   if(d.f!==SAVE_FORMAT){toast('This valley was saved by an older version, so a fresh one begins.');return false}
   try{
     day=d.day;phase=d.phase;energy=d.energy;digVol=d.digVol;pouch=d.pouch;growMul=d.growMul;FRUIT=d.FRUIT;gatherDay=d.gatherDay;giftT=d.giftT;firstClue=d.firstClue;LOG=d.LOG;held=null;habFound={};
@@ -1156,9 +1191,10 @@ function loadValley(){if(!SAVE_ON)return false;let d;try{d=JSON.parse(localStora
     logEvent('Valley loaded, saved by '+d.ver);return true
   }catch(e){console.warn('load failed',e);reset();toast('The saved valley could not be read, so a fresh one begins.');return false}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)saveValley()});addEventListener('pagehide',saveValley);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();saveValley()}else if(hiddenAt){const ms=Date.now()-hiddenAt;hiddenAt=0;awayFor(ms)}});addEventListener('pagehide',saveValley);
 // Reset now throws away a saved valley, so it asks for a second tap
-let resetArm=0;$('#resetBtn').addEventListener('click',e=>{const b=e.currentTarget;
+let resetArm=0;$('#away').addEventListener('click',()=>$('#away').hidden=true);
+$('#resetBtn').addEventListener('click',e=>{const b=e.currentTarget;
   if(Date.now()-resetArm>3000){resetArm=Date.now();b.textContent='Tap again to reset';setTimeout(()=>b.textContent='Reset valley',3000);return}
   resetArm=0;b.textContent='Reset valley';reset();saveValley();closeAll();toast('The valley is dry and silent again')});
 $('#demoBtn').addEventListener('click',()=>{KINDS.forEach(k=>giveSeeds(k,5,'test boost'));energy=EMAX;logEvent('Test boost used');updEnergy();toast('Test boost: seeds and full energy');closeAll()});
@@ -1178,9 +1214,18 @@ function tintFromMap(now){
 let habTick=0,growT=0,growAcc=0,coverDirty=1,waterT=0,bankT=0,last=performance.now(),hudT=0,coverT=0,paintT=0,lushT=0,lastCen=null,curS=1,curNF=0;
 function timeOk(w){if(!w)return true;if(w==='night')return curNF>.5;if(w==='dawn')return phase>.6&&curS<.85&&curS>.05;return curS<.8&&curS>.05}
 const col=new THREE.Color(),col2=new THREE.Color();
+// The slow tick: greenness totals, habitats, species stages, seeds, gifts and animals. Every half second live, every step of a catch-up.
+function slowTick(sdt){lushIdx=[];let sum=0;for(let i=0;i<NV;i++)if(IN[i]&&VH[i]>.08){sum+=L[i];if(L[i]>.6)lushIdx.push(i)}bloom=sum/landN;
+    if((habTick=(habTick+1)%2)===0){computeHabitat();findHabitats()}const c=census();lastCen=c;
+    for(const sp of SPECIES){const s0=S[sp.id],met=sp.needs.filter(n=>n.f(c)).length,all=met===sp.needs.length;
+      if(s0.stage===0&&met>=1&&SPECIES.filter(x=>S[x.id].stage===3).length>=GATE[sp.tier]){setStage(sp,1);break}
+      if(s0.stage===1&&all&&timeOk(sp.when)){setStage(sp,2);break}
+      if(s0.stage===2){if(!all){setStage(sp,1);break}s0.t+=sdt;if(s0.t>=settleTime(sp)){setStage(sp,3);break}}}
+    tickSeeds(sdt);runGifts(sdt,c);syncFauna(want(c));
+}
 function frame(now){
   requestAnimationFrame(frame);
-  const rdt=Math.min(.05,(now-last)/1000);last=now;const dt=rdt*speed;simT+=dt;
+  const rdt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;const dt=rdt*speed;simT+=dt;
   const st=STY();
   if(set.time==='auto'){phase+=dt/TUNE.dayLength;if(phase>=1){phase-=1;day++}}else phase={day:0,dusk:.3,night:.5}[set.time];
   const s=sm((Math.cos(TAU*phase)+.8)/1.1),nf=Math.max(0,Math.min(1,(.45-s)/.3));curS=s;curNF=nf;
@@ -1192,13 +1237,7 @@ function frame(now){
   if(now-bankT>1500){bankT=now;updBankCap()}
   if(changed&&now-paintT>90){paintT=now;paintGround()}
   if(coverDirty&&now-coverT>300){coverT=now;coverDirty=0;updateCover()}
-  if(now-lushT>500){const sdt=Math.min(TUNE.catchUpMax,(now-lushT)/1000)*speed;lushT=now;lushIdx=[];let sum=0;for(let i=0;i<NV;i++)if(IN[i]&&VH[i]>.08){sum+=L[i];if(L[i]>.6)lushIdx.push(i)}bloom=sum/landN;
-    if(now-saveT>10000){saveT=now;saveValley()}if((habTick=(habTick+1)%2)===0){computeHabitat();findHabitats()}const c=census();lastCen=c;
-    for(const sp of SPECIES){const s0=S[sp.id],met=sp.needs.filter(n=>n.f(c)).length,all=met===sp.needs.length;
-      if(s0.stage===0&&met>=1&&SPECIES.filter(x=>S[x.id].stage===3).length>=GATE[sp.tier]){setStage(sp,1);break}
-      if(s0.stage===1&&all&&timeOk(sp.when)){setStage(sp,2);break}
-      if(s0.stage===2){if(!all){setStage(sp,1);break}s0.t+=sdt;if(s0.t>=settleTime(sp)){setStage(sp,3);break}}}
-    tickSeeds(sdt);runGifts(sdt,c);syncFauna(want(c));
+  if(now-lushT>500){const sdt=Math.min(TUNE.catchUpMax,(now-lushT)/1000)*speed;lushT=now;if(now-saveT>10000){saveT=now;saveValley()}slowTick(sdt);
     if($('#journal').classList.contains('on')&&Math.random()<.5)renderJournal()}
   for(const a of animals)stepAnimal(a,dt,rdt);
   stepBirds(dt);stepBugs(dt,Math.min(8,(lastCen?lastCen.flowers:0)*2));stepFlies(dt,nf);
@@ -1220,8 +1259,8 @@ function frame(now){
   }
 }
 addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)});document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault());
-window.__rw={TUNE,saveValley,get day(){return day},look:(x,z)=>tgtT.set(x,0,z),get habFound(){return habFound},findHabitats,get phase(){return phase},set phase(v){phase=v},get Q(){return Q},get SEEPS(){return SEEPS},handsTap,putBack,H,brush,computeHabitat,get habitat(){return habitat},get habCounts(){return habCounts},logText,settleTerrain,get held(){return held},get energy(){return energy},get wq(){return wqAvg},plant,census,S,SPECIES,get pouch(){return pouch},giveSeeds,tickSeeds,openCache,get phase(){return phase},setPhase:v=>phase=v,get items(){return items},get animals(){return animals},get birds(){return birds},get bugs(){return bugs},get DAM(){return DAM},setSpeed:v=>speed=v};
-makeMats(STY());buildWilds();buildScum();cur={season:set.season};makeFlies();reset();if(loadValley())setTimeout(()=>toast(`Welcome back. Day ${day}.`),600);apply();resize();requestAnimationFrame(frame);
+window.__rw={TUNE,saveValley,catchUp,awayFor,get day(){return day},look:(x,z)=>tgtT.set(x,0,z),get habFound(){return habFound},findHabitats,get phase(){return phase},set phase(v){phase=v},get Q(){return Q},get SEEPS(){return SEEPS},handsTap,putBack,H,brush,computeHabitat,get habitat(){return habitat},get habCounts(){return habCounts},logText,settleTerrain,get held(){return held},get energy(){return energy},get wq(){return wqAvg},plant,census,S,SPECIES,get pouch(){return pouch},giveSeeds,tickSeeds,openCache,get phase(){return phase},setPhase:v=>phase=v,get items(){return items},get animals(){return animals},get birds(){return birds},get bugs(){return bugs},get DAM(){return DAM},setSpeed:v=>speed=v};
+makeMats(STY());buildWilds();buildScum();cur={season:set.season};makeFlies();reset();if(loadValley()&&!awayFor(Date.now()-loadedAt))setTimeout(()=>toast(`Welcome back. Day ${day}.`),600);apply();resize();requestAnimationFrame(frame);
 }
 </script>
 </body>

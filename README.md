@@ -30,8 +30,6 @@ Portrait, mobile-first, soft clay 3D (three.js r128, kept in `vendor/` so it wor
 
 ## Next
 
-`TUNE.catchUpMax` caps catch-up after the app was in the background. It is temporary: offline growth may become a feature.
-
-The valley saves itself (localStorage key `rewild-valley`) every 10 seconds and when the app goes to the background, and is restored on launch. Copies in `versions/` don't load or save. If what is saved changes shape, bump `SAVE_FORMAT` so old saves start a fresh valley instead of breaking. Time doesn't pass while the app is closed yet.
+The valley saves itself (localStorage key `rewild-valley`) every 10 seconds and when the app goes to the background, and is restored on launch. Copies in `versions/` don't load or save. If what is saved changes shape, bump `SAVE_FORMAT` so old saves start a fresh valley instead of breaking. While the app is closed or in the background, time passes at `TUNE.away.dayPerHour` game days per real hour, up to `TUNE.away.maxDays` (now 1 day per hour, at most 1 day). On return the valley catches up in one-second steps and a "While you were away" card lists what happened. `TUNE.catchUpMax` now only stops a stalled frame from jumping progress.
 
 Open design topics: species comfort and habitat loss (residents don't leave yet when their habitat breaks up), more recipes and tighter constraints, beaver dam flooding, animal models and movement.
