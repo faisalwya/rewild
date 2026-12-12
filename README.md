@@ -7,7 +7,7 @@ Portrait, mobile-first, soft clay 3D (three.js r128, kept in `vendor/` so it wor
 ## Play
 
 - Latest: `index.html` (served by GitHub Pages)
-- Every earlier prototype is kept in `versions/` (`rewild-v01.html` to `rewild-v19.html`)
+- Every earlier prototype is kept in `versions/` (`rewild-v01.html` to `rewild-v20.html`)
 
 ## Working on it
 
@@ -20,7 +20,7 @@ Portrait, mobile-first, soft clay 3D (three.js r128, kept in `vendor/` so it wor
 - **Every push:** bump `BUILD` next to `VERSION` (shown as v17.5 in the lab panel and tab title). A phone running an older build shows a "New version · tap to update" button.
 - **New version:** bump `VERSION` and `VERSION_NOTE` and reset `BUILD` to 1 at the top of the script (title, lab label, settings key and "Open vNN" links follow), then run `sh tools/snapshot.sh` to save `versions/rewild-vNN.html`.
 
-## Current state (v19)
+## Current state (v20)
 
 - Tools: Plant (6 seeds), Shovel (dig and raise; turns up rocks), Clean (net), Hands (carry one rock or log at a time: seal seeps, riffles, piles; fell dead trees, dig out stumps)
 - Polluted river with three sludge seeps, downstream flow, reeds and riffles that filter
@@ -32,6 +32,6 @@ Portrait, mobile-first, soft clay 3D (three.js r128, kept in `vendor/` so it wor
 
 `TUNE.catchUpMax` caps catch-up after the app was in the background. It is temporary: offline growth may become a feature.
 
-Game progress is not saved yet; a reload starts a fresh valley.
+The valley saves itself (localStorage key `rewild-valley`) every 10 seconds and when the app goes to the background, and is restored on launch. Copies in `versions/` don't load or save. If what is saved changes shape, bump `SAVE_FORMAT` so old saves start a fresh valley instead of breaking. Time doesn't pass while the app is closed yet.
 
 Open design topics: species comfort and habitat loss (residents don't leave yet when their habitat breaks up), more recipes and tighter constraints, beaver dam flooding, animal models and movement.

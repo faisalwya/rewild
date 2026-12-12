@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Rewild">
 <meta name="theme-color" content="#c6d9cf">
 <script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone')</script>
-<title>Rewild Prototype v19.2</title>
+<title>Rewild Prototype v20.1</title>
 <script>
 /* Shows JavaScript errors on screen: there is no console on an iPhone Home Screen app. Tap to dismiss. */
 (function(){var n=0,last='';function show(m){if(m===last||n>=5)return;last=m;n++;var d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));z-index:99;padding:10px 12px;border-radius:14px;background:#3a2c3c;color:#fff;font:500 13px/1.35 system-ui,sans-serif;white-space:pre-wrap;-webkit-user-select:text;user-select:text';d.onclick=function(){d.remove();n=0;last=''};(document.body||document.documentElement).appendChild(d)}d.textContent+=(d.textContent?'\n':'')+m}
@@ -191,6 +191,7 @@ html.standalone,html.standalone body{background:var(--card,#f5f1eb)}
   <div class="grp"><span>Habitat recipes (best area found)</span><div id="habRecipes" class="legend"></div></div>
   <div class="grp"><span>Playtest log</span><pre id="logTxt" class="log"></pre><div class="seg"><button id="logCopy">Copy log</button></div></div>
   <div class="act"><button id="soundBtn" aria-pressed="true">Sound on</button><button id="demoBtn">Test boost</button><button id="resetBtn">Reset valley</button></div>
+  <p id="saveTxt"></p>
 </div></div>
 </div>
 
@@ -201,7 +202,7 @@ html.standalone,html.standalone body{background:var(--card,#f5f1eb)}
 const $=s=>document.querySelector(s),app=$('#app'),TAU=Math.PI*2;
 /* VERSION: bump this when starting a new prototype, then run tools/snapshot.sh to keep a copy in versions/.
    BUILD: bump on every push, so a phone can tell which copy it is running (shown as v17.5). Reset to 1 with a new VERSION. */
-const VERSION=19,BUILD=2,VERSION_NOTE='habitat recipes',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-settings';
+const VERSION=20,BUILD=1,VERSION_NOTE='the valley is saved',VTAG='v'+String(VERSION).padStart(2,'0'),SAVE_KEY='rewild-settings';
 /* TUNE: the balance numbers in one place. Times are in game seconds (one day is TUNE.dayLength). */
 const TUNE={
  dayLength:120,          // seconds for a full day and night at Play speed
@@ -1045,7 +1046,7 @@ function logText(){if(!LOG)return '';const L_=LOG,j=o=>Object.entries(o).map(([k
     `Energy used: ${Object.entries(L_.energy).map(([d,v])=>`day ${d} ${v}`).join(' · ')||'none'}`,
     `Squares: ${HAB.order.filter(k=>habCounts[k]).map(k=>`${k} ${habCounts[k]}`).join(' · ')}`,
     `Habitats now: ${Object.keys(HABITATS).map(id=>`${HABITATS[id].name} ${habProg(id,true)}`).join(' · ')}`].join('\n')}
-function renderLab(){computeHabitat();$('#logTxt').textContent=logText();
+function renderLab(){computeHabitat();$('#saveTxt').textContent=SAVE_ON?`The valley saves itself every few seconds and when you leave the app${lastSaved?` (last saved ${new Date(lastSaved).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})})`:''}. Reset valley starts over.`:'Old versions in versions/ do not save.';$('#logTxt').textContent=logText();
   $('#habLegend').innerHTML=HAB.order.map(k=>`<span><i style="background:${HAB.col[k]}"></i>${k} ${habCounts[k]||0}</span>`).join('');
   findHabitats();$('#habRecipes').innerHTML=Object.keys(HABITATS).map(id=>`<span>${habFound[id].ok?'✓':'·'} ${HABITATS[id].name}: ${habProg(id,true)}</span>`).join('')}
 $('#menuBtn').addEventListener('click',()=>setTimeout(()=>{if($('#sheet').classList.contains('on'))renderLab()}));
@@ -1128,7 +1129,38 @@ $('#ctxBtns').addEventListener('click',e=>{if(e.target.closest('[data-put]'))ret
 $('#seedbar').addEventListener('click',e=>{audioInit();const b=e.target.closest('[data-seed]');if(!b)return;closeAll();set.seed=b.dataset.seed;apply()});
 $('#timePop').addEventListener('click',e=>{const b=e.target.closest('[data-speed]');if(!b)return;speed=+b.dataset.speed;document.querySelectorAll('[data-speed]').forEach(x=>x.setAttribute('aria-pressed',x===b));closeAll()});
 $('#soundBtn').addEventListener('click',()=>{set.sound=!set.sound;apply();if(set.sound)audioInit()});
-$('#resetBtn').addEventListener('click',()=>{reset();closeAll();toast('The valley is dry and silent again')});
+/* saving: the valley is kept on the phone (localStorage) and restored on launch. Copies in versions/ neither load nor save.
+   Bump SAVE_FORMAT when what is saved changes shape, so an old save starts a fresh valley instead of breaking it. */
+const VALLEY_KEY='rewild-valley',SAVE_FORMAT=1,SAVE_ON=!/\/versions\//.test(location.pathname);
+let saveT=0,lastSaved=0;
+const q8=a=>{const b=new Uint8Array(a.length);for(let i=0;i<a.length;i++)b[i]=Math.round(Math.max(0,Math.min(1,a[i]))*255);let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(t)};
+const u8=(t,a)=>{t=atob(t);if(t.length!==a.length)throw Error('saved map has the wrong size');for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i)/255};
+const plainOf=it=>{const o={};for(const k in it){const v=it[k];if(typeof v==='number'||typeof v==='string'||typeof v==='boolean')o[k]=v}return o};
+function saveValley(){if(!SAVE_ON)return;try{
+  const its=items.map(plainOf);if(held)its.push(plainOf(held.it));  // something in hand is saved as put back
+  const ed=[];for(let i=0;i<NV;i++)if(EDIT[i])ed.push(i,Math.round(EDIT[i]*1000));
+  localStorage.setItem(VALLEY_KEY,JSON.stringify({f:SAVE_FORMAT,ver:VTAG+'.'+BUILD,at:Date.now(),day,phase,energy,digVol,pouch,growMul,FRUIT,gatherDay,giftT,firstClue,S,LOG,
+    items:its,edit:ed,dam:DAM&&{...DAM},seeps:SEEPS.map(sp=>({sealed:sp.sealed,stones:sp.stones||0})),L:q8(L),TG:q8(TG),Q:q8(Q)}));lastSaved=Date.now()}catch(e){console.warn('save failed',e)}}
+function loadValley(){if(!SAVE_ON)return false;let d;try{d=JSON.parse(localStorage.getItem(VALLEY_KEY)||'null')}catch(e){d=null}if(!d)return false;
+  if(d.f!==SAVE_FORMAT){toast('This valley was saved by an older version, so a fresh one begins.');return false}
+  try{
+    day=d.day;phase=d.phase;energy=d.energy;digVol=d.digVol;pouch=d.pouch;growMul=d.growMul;FRUIT=d.FRUIT;gatherDay=d.gatherDay;giftT=d.giftT;firstClue=d.firstClue;LOG=d.LOG;held=null;habFound={};
+    for(let i=0;i<NV;i++)EDIT[i]=0;for(let k=0;k<d.edit.length;k+=2)EDIT[d.edit[k]]=d.edit[k+1]/1000;
+    DAM=d.dam||null;for(let i=0;i<NV;i++){VH[i]=H0(VX[i],VZ[i])+EDIT[i];gp.setY(i,VH[i])}
+    gp.needsUpdate=true;gGeo.computeVertexNormals();gGeo.computeBoundingSphere();gGeo.computeBoundingBox();indexWater();
+    u8(d.L,L);u8(d.TG,TG);u8(d.Q,Q);for(const t of TU.concat(FL))t.h=H(t.x,t.z);
+    items.forEach(i=>dropProp(i));items=[];for(const o of d.items){items.push(o);makeProp(o)}
+    d.seeps.forEach((x,k)=>{const sp=SEEPS[k];if(!sp)return;sp.stones=x.stones;if(x.sealed){sp.sealed=true;scene.remove(sp.obj)}});
+    SPECIES.forEach(sp=>{S[sp.id]=d.S[sp.id]||{stage:0,t:0};if(S[sp.id].stage===1)makeClue(sp)});
+    updBankCap();paintWater();buildCover();paintGround();updEnergy();renderJournal();updSeeds();updCtx();
+    logEvent('Valley loaded, saved by '+d.ver);return true
+  }catch(e){console.warn('load failed',e);reset();toast('The saved valley could not be read, so a fresh one begins.');return false}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveValley()});addEventListener('pagehide',saveValley);
+// Reset now throws away a saved valley, so it asks for a second tap
+let resetArm=0;$('#resetBtn').addEventListener('click',e=>{const b=e.currentTarget;
+  if(Date.now()-resetArm>3000){resetArm=Date.now();b.textContent='Tap again to reset';setTimeout(()=>b.textContent='Reset valley',3000);return}
+  resetArm=0;b.textContent='Reset valley';reset();saveValley();closeAll();toast('The valley is dry and silent again')});
 $('#demoBtn').addEventListener('click',()=>{KINDS.forEach(k=>giveSeeds(k,5,'test boost'));energy=EMAX;logEvent('Test boost used');updEnergy();toast('Test boost: seeds and full energy');closeAll()});
 
 /* status bar strip: take the colour of the map just below the top edge, so the strip and fade blend into it at any time of day.
@@ -1161,7 +1193,7 @@ function frame(now){
   if(changed&&now-paintT>90){paintT=now;paintGround()}
   if(coverDirty&&now-coverT>300){coverT=now;coverDirty=0;updateCover()}
   if(now-lushT>500){const sdt=Math.min(TUNE.catchUpMax,(now-lushT)/1000)*speed;lushT=now;lushIdx=[];let sum=0;for(let i=0;i<NV;i++)if(IN[i]&&VH[i]>.08){sum+=L[i];if(L[i]>.6)lushIdx.push(i)}bloom=sum/landN;
-    if((habTick=(habTick+1)%2)===0){computeHabitat();findHabitats()}const c=census();lastCen=c;
+    if(now-saveT>10000){saveT=now;saveValley()}if((habTick=(habTick+1)%2)===0){computeHabitat();findHabitats()}const c=census();lastCen=c;
     for(const sp of SPECIES){const s0=S[sp.id],met=sp.needs.filter(n=>n.f(c)).length,all=met===sp.needs.length;
       if(s0.stage===0&&met>=1&&SPECIES.filter(x=>S[x.id].stage===3).length>=GATE[sp.tier]){setStage(sp,1);break}
       if(s0.stage===1&&all&&timeOk(sp.when)){setStage(sp,2);break}
@@ -1188,8 +1220,8 @@ function frame(now){
   }
 }
 addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)});document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault());
-window.__rw={TUNE,look:(x,z)=>tgtT.set(x,0,z),get habFound(){return habFound},findHabitats,get phase(){return phase},set phase(v){phase=v},get Q(){return Q},get SEEPS(){return SEEPS},handsTap,putBack,H,brush,computeHabitat,get habitat(){return habitat},get habCounts(){return habCounts},logText,settleTerrain,get held(){return held},get energy(){return energy},get wq(){return wqAvg},plant,census,S,SPECIES,get pouch(){return pouch},giveSeeds,tickSeeds,openCache,get phase(){return phase},setPhase:v=>phase=v,get items(){return items},get animals(){return animals},get birds(){return birds},get bugs(){return bugs},get DAM(){return DAM},setSpeed:v=>speed=v};
-makeMats(STY());buildWilds();buildScum();cur={season:set.season};makeFlies();reset();apply();resize();requestAnimationFrame(frame);
+window.__rw={TUNE,saveValley,get day(){return day},look:(x,z)=>tgtT.set(x,0,z),get habFound(){return habFound},findHabitats,get phase(){return phase},set phase(v){phase=v},get Q(){return Q},get SEEPS(){return SEEPS},handsTap,putBack,H,brush,computeHabitat,get habitat(){return habitat},get habCounts(){return habCounts},logText,settleTerrain,get held(){return held},get energy(){return energy},get wq(){return wqAvg},plant,census,S,SPECIES,get pouch(){return pouch},giveSeeds,tickSeeds,openCache,get phase(){return phase},setPhase:v=>phase=v,get items(){return items},get animals(){return animals},get birds(){return birds},get bugs(){return bugs},get DAM(){return DAM},setSpeed:v=>speed=v};
+makeMats(STY());buildWilds();buildScum();cur={season:set.season};makeFlies();reset();if(loadValley())setTimeout(()=>toast(`Welcome back. Day ${day}.`),600);apply();resize();requestAnimationFrame(frame);
 }
 </script>
 </body>

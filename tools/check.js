@@ -80,6 +80,12 @@ const pages = ['index.html', ...fs.readdirSync(path.join(root, 'versions')).filt
         return out;
       });
       errs.push(...r);
+      // Saving: the valley comes back after a reload with the same things in it
+      const before = await page.evaluate(() => { const w = window.__rw; w.saveValley(); return {n: w.items.length, sealed: w.SEEPS.filter(s => s.sealed).length, willows: w.items.filter(i => i.kind === 'willow').length}; });
+      await page.reload(); await page.waitForTimeout(1500);
+      const after = await page.evaluate(() => { const w = window.__rw; return {n: w.items.length, sealed: w.SEEPS.filter(s => s.sealed).length, willows: w.items.filter(i => i.kind === 'willow').length, err: (document.getElementById('err') || {}).textContent || ''}; });
+      if (JSON.stringify(before) !== JSON.stringify({n: after.n, sealed: after.sealed, willows: after.willows})) errs.push('valley not restored after reload: ' + JSON.stringify(before) + ' vs ' + JSON.stringify(after));
+      if (after.err) errs.push('error overlay after reload: ' + after.err);
     }
     console.log((errs.length ? 'FAIL ' : 'ok   ') + rel + (errs.length ? '\n     ' + [...new Set(errs)].join('\n     ') : ''));
     failed += errs.length ? 1 : 0;
